@@ -48,7 +48,7 @@ Bugs and feature requests go to the [issue tracker](https://github.com/GeiserX/c
 
 ## Support this project
 
-**Disclosure.** The links below are affiliate links: if you sign up through them, the maintainer earns a commission at no extra cost to you.
+**Disclosure.** The links in the list below are affiliate links: if you sign up through them, the maintainer earns a commission at no extra cost to you.
 
 - [Hostinger VPS](https://www.hostinger.com/vps-hosting?REFERRALCODE=ZETQINFOOMAB): 20% off your first plan with code `ZETQINFOOMAB`, for a VPS to run CashPilot and Home Assistant. Most earning services need a residential IP, so on a VPS only the services that accept datacenter IPs earn there.
 - [Railway](https://railway.com?referralCode=QfZlHJ): $20 of starter credit when you move to a paid plan, to host the CashPilot dashboard with no server to look after.
