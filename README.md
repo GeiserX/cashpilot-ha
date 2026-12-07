@@ -48,15 +48,14 @@ Bugs and feature requests go to the [issue tracker](https://github.com/GeiserX/c
 
 ## Support this project
 
-**Disclosure.** The links in the list below are affiliate links: if you sign up through them, the maintainer earns a commission at no extra cost to you.
+Some links below are referral links — using them supports this project at no extra cost to you.
 
-- [Hostinger VPS](https://www.hostinger.com/vps-hosting?REFERRALCODE=ZETQINFOOMAB): 20% off your first plan with code `ZETQINFOOMAB`, for a VPS to run CashPilot and Home Assistant. Most earning services need a residential IP, so on a VPS only the services that accept datacenter IPs earn there.
-- [Railway](https://railway.com?referralCode=QfZlHJ): $20 of starter credit when you move to a paid plan, to host the CashPilot dashboard with no server to look after.
-- [Seeed Studio](https://www.seeedstudio.com/?ref=z9chjIn): Home Assistant Green and single-board computers to run Home Assistant. Its referral promotions vary and are not always on.
+- [Seeed Studio](https://www.seeedstudio.com/?ref=z9chjIn): Home Assistant Green and single-board computers to run Home Assistant next to your CashPilot workers. Its referral promotions vary and are not always on.
+- [FreshMiners](https://freshminers.com/?ref=35): miners and homelab hardware shipped from the EU, for more devices earning in CashPilot.
+- [CoinTracking](https://cointracking.info?ref=G962413): 10% off paid plans, to track and report the crypto your CashPilot services pay out.
+- More offers: [geiserx.github.io/referrals](https://geiserx.github.io/referrals/).
 
-See every offer and more ways to support GeiserX at [geiserx.github.io/referrals](https://geiserx.github.io/referrals/).
-
-A star on GitHub helps other people find the project. You can also back the work on [GitHub Sponsors](https://github.com/sponsors/geiserx), [Patreon](https://www.patreon.com/geiser) or [Buy Me a Coffee](https://www.buymeacoffee.com/geiser).
+A star on GitHub helps other people find the project. You can also back the work on [GitHub Sponsors](https://github.com/sponsors/geiserx) or [Buy Me a Coffee](https://www.buymeacoffee.com/geiser).
 
 ## License
 
