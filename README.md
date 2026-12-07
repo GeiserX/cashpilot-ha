@@ -46,16 +46,18 @@ Needs Home Assistant 2024.1.0 or later and a [CashPilot](https://github.com/Geis
 
 Bugs and feature requests go to the [issue tracker](https://github.com/GeiserX/cashpilot-ha/issues).
 
-## Support this project
+## Useful tools & discounts
 
-Some links below are referral links — using them supports this project at no extra cost to you.
+If you are growing the fleet that CashPilot tracks, these tools and discounts pair well with this integration:
 
-- [Seeed Studio](https://www.seeedstudio.com/?ref=z9chjIn): Home Assistant Green and single-board computers to run Home Assistant next to your CashPilot workers. Its referral promotions vary and are not always on.
-- [FreshMiners](https://freshminers.com/?ref=35): miners and homelab hardware shipped from the EU, for more devices earning in CashPilot.
-- [CoinTracking](https://cointracking.info?ref=G962413): 10% off paid plans, to track and report the crypto your CashPilot services pay out.
-- More offers: [geiserx.github.io/referrals](https://geiserx.github.io/referrals/).
+- **[Seeed Studio](https://www.seeedstudio.com/?ref=z9chjIn)** — Home Assistant Green and single-board computers to run Home Assistant next to your CashPilot workers.
+- **[FreshMiners](https://freshminers.com/?ref=35)** — miners and homelab hardware shipped from the EU, for more devices earning in CashPilot.
+- **[CoinTracking](https://cointracking.info?ref=G962413)** — crypto tax reports and portfolio tracking for what your CashPilot services pay out; **10% off** paid plans with code `G962413`.
+- **[CoinLedger](https://coinledger.io?fpr=yzipn7)** — crypto tax reports built from your wallet and exchange history; **10% off** with code `CRYPTOTAX10`.
+- **[Better Stack](https://betterstack.com/?ref=b-kcns)** — uptime monitoring and alerts for your CashPilot dashboard and workers.
+- More tools and discounts across GeiserX projects: **[geiserx.github.io/referrals](https://geiserx.github.io/referrals/)**.
 
-A star on GitHub helps other people find the project. You can also back the work on [GitHub Sponsors](https://github.com/sponsors/geiserx) or [Buy Me a Coffee](https://www.buymeacoffee.com/geiser).
+<sub>Some links above may be affiliate links — if you use them, the author may earn a small commission at no extra cost to you, which helps keep this project maintained. Direct support: [GitHub Sponsors](https://github.com/sponsors/geiserx) · [Buy Me a Coffee](https://www.buymeacoffee.com/geiser).</sub>
 
 ## License
 
