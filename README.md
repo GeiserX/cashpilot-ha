@@ -29,11 +29,11 @@ CashPilot is now CashPilotClub. Only the name changed: the integration domain st
 
 ## Quick start
 
-1. In HACS, search for **CashPilotClub**, download it and restart Home Assistant. Or open it in HACS directly:
+1. In HACS, search for **CashPilotClub** (named **CashPilot** up to version 1.1.3), download it and restart Home Assistant. Or open it in HACS directly:
 
    [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=GeiserX&repository=cashpilot-ha&category=integration)
 
-2. Go to **Settings > Devices & Services > Add Integration** and pick **CashPilotClub**.
+2. Go to **Settings > Devices & Services > Add Integration** and pick **CashPilotClub** (**CashPilot** up to version 1.1.3).
 3. Enter the URL of your CashPilotClub server (e.g., `http://cashpilot:8080`) and your CashPilotClub username and password.
 
 Needs Home Assistant 2024.1.0 or later and a [CashPilotClub](https://github.com/GeiserX/CashPilot) server it can reach. Manual install and details are in [Getting started](https://github.com/GeiserX/cashpilot-ha/blob/main/docs/getting-started.md).

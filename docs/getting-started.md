@@ -13,7 +13,7 @@ CashPilotClub is in the HACS default store, so there is no custom repository to 
 [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=GeiserX&repository=cashpilot-ha&category=integration)
 
 1. Open HACS in Home Assistant
-2. Search for **CashPilotClub** and open it
+2. Search for **CashPilotClub** (named **CashPilot** up to version 1.1.3) and open it
 3. Click **Download**
 4. Restart Home Assistant
 
@@ -25,7 +25,7 @@ CashPilotClub is in the HACS default store, so there is no custom repository to 
 ## Configuration
 
 1. Go to **Settings > Devices & Services > Add Integration**
-2. Search for **CashPilotClub**
+2. Search for **CashPilotClub** (**CashPilot** up to version 1.1.3)
 3. Enter the URL of your CashPilotClub server (e.g., `http://cashpilot:8080`)
 4. Enter your CashPilotClub username and password
 5. Click **Submit**
