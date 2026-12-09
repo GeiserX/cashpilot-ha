@@ -72,7 +72,7 @@ class CashPilotCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 f"Insufficient permissions: {err}"
             ) from err
         except CashPilotError as err:
-            raise UpdateFailed(f"Error fetching CashPilot data: {err}") from err
+            raise UpdateFailed(f"Error fetching CashPilotClub data: {err}") from err
 
         # Build a health lookup by slug for easy access
         health_by_slug: dict[str, dict[str, Any]] = {}

@@ -2,16 +2,16 @@
 
 ## Links
 
-- [CashPilot](https://github.com/GeiserX/CashPilot) -- the self-hosted passive income platform this integration connects to
+- [CashPilotClub](https://github.com/GeiserX/CashPilot) -- the self-hosted passive income platform this integration connects to
 - [Issue Tracker](https://github.com/GeiserX/cashpilot-ha/issues) -- report bugs or request features
 
 ## Related projects
 
 | Project | Description |
 |---------|-------------|
-| [CashPilot](https://github.com/GeiserX/CashPilot) | Self-hosted passive income platform with web UI for setup and earnings tracking |
-| [CashPilot-android](https://github.com/GeiserX/CashPilot-android) | Android monitoring agent for CashPilot passive income apps |
-| [cashpilot-mcp](https://github.com/GeiserX/cashpilot-mcp) | MCP Server for CashPilot passive income monitoring and fleet management |
+| [CashPilotClub](https://github.com/GeiserX/CashPilot) | Self-hosted passive income platform with web UI for setup and earnings tracking |
+| [CashPilotClub for Android](https://github.com/GeiserX/CashPilot-android) | Android monitoring agent for CashPilotClub passive income apps |
+| [cashpilot-mcp](https://github.com/GeiserX/cashpilot-mcp) | MCP Server for CashPilotClub passive income monitoring and fleet management |
 
 ## Other Home Assistant integrations by GeiserX
 

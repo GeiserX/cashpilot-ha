@@ -1,6 +1,6 @@
 {
   "domain": "cashpilot",
-  "name": "CashPilot",
+  "name": "CashPilotClub",
   "codeowners": ["@GeiserX"],
   "config_flow": true,
   "documentation": "https://github.com/GeiserX/cashpilot-ha",

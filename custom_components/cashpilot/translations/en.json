@@ -2,21 +2,21 @@
   "config": {
     "step": {
       "user": {
-        "title": "Connect to CashPilot",
-        "description": "Enter the URL, username, and password for your CashPilot instance.",
+        "title": "Connect to CashPilotClub",
+        "description": "Enter the URL, username, and password for your CashPilotClub server.",
         "data": {
           "url": "URL",
           "username": "Username",
           "password": "Password"
         },
         "data_description": {
-          "url": "The base URL of your CashPilot instance (e.g., http://cashpilot:8080).",
-          "username": "Your CashPilot login username.",
-          "password": "Your CashPilot login password."
+          "url": "The base URL of your CashPilotClub server (e.g., http://cashpilot:8080).",
+          "username": "Your CashPilotClub login username.",
+          "password": "Your CashPilotClub login password."
         }
       },
       "reauth_confirm": {
-        "title": "Re-authenticate with CashPilot",
+        "title": "Re-authenticate with CashPilotClub",
         "description": "Your session has expired or credentials have changed. Please enter your updated credentials.",
         "data": {
           "username": "Username",
@@ -25,13 +25,13 @@
       }
     },
     "error": {
-      "cannot_connect": "Failed to connect to CashPilot. Check the URL and ensure the server is reachable.",
+      "cannot_connect": "Failed to connect to CashPilotClub. Check the URL and ensure the server is reachable.",
       "invalid_auth": "Invalid username or password.",
       "insufficient_permissions": "The user does not have sufficient permissions. Use an owner account.",
       "unknown": "An unexpected error occurred."
     },
     "abort": {
-      "already_configured": "This CashPilot instance is already configured.",
+      "already_configured": "This CashPilotClub server is already configured.",
       "reauth_successful": "Re-authentication successful."
     }
   },
