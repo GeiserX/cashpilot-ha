@@ -93,7 +93,7 @@ async def test_step_user_success():
             result = await flow.async_step_user(user_input=user_input)
 
     assert result["type"] == "create_entry"
-    assert result["title"] == "CashPilot (http://cashpilot:8080)"
+    assert result["title"] == "CashPilotClub (http://cashpilot:8080)"
     assert result["data"][CONF_URL] == "http://cashpilot:8080"
     assert result["data"][CONF_USERNAME] == "admin"
     assert result["data"][CONF_PASSWORD] == "secret"

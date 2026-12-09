@@ -74,7 +74,7 @@ class CashPilotClient:
                         self._cookies[cookie.key] = cookie.value
         except aiohttp.ClientError as err:
             raise CashPilotConnectionError(
-                f"Unable to connect to CashPilot at {self._base_url}"
+                f"Unable to connect to CashPilotClub at {self._base_url}"
             ) from err
 
     async def _request(
@@ -108,7 +108,7 @@ class CashPilotClient:
                 return await resp.json()
         except aiohttp.ClientError as err:
             raise CashPilotConnectionError(
-                f"Error communicating with CashPilot: {err}"
+                f"Error communicating with CashPilotClub: {err}"
             ) from err
 
     # ---- Read endpoints ----

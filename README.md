@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/GeiserX/cashpilot-ha/main/docs/images/banner.svg" alt="CashPilot for Home Assistant" width="900"/>
+  <img src="https://raw.githubusercontent.com/GeiserX/cashpilot-ha/main/docs/images/banner.svg" alt="CashPilotClub for Home Assistant" width="900"/>
 </p>
 
-# CashPilot for Home Assistant
+# CashPilotClub for Home Assistant
 
 [![GitHub Release](https://img.shields.io/github/v/release/GeiserX/cashpilot-ha)](https://github.com/GeiserX/cashpilot-ha/releases)
 [![Tests](https://github.com/GeiserX/cashpilot-ha/actions/workflows/tests.yml/badge.svg)](https://github.com/GeiserX/cashpilot-ha/actions/workflows/tests.yml)
@@ -10,10 +10,12 @@
 [![GitHub Stars](https://img.shields.io/github/stars/GeiserX/cashpilot-ha)](https://github.com/GeiserX/cashpilot-ha)
 [![HACS](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://github.com/hacs/integration)
 
-A Home Assistant custom integration that monitors your [CashPilot](https://github.com/GeiserX/CashPilot) passive income dashboard. Track earnings, service health, and manage containers directly from HA.
+A Home Assistant custom integration that monitors your [CashPilotClub](https://github.com/GeiserX/CashPilot) passive income dashboard. Track earnings, service health, and manage containers directly from HA.
+
+CashPilot is now CashPilotClub. Only the name changed: the integration domain stays `cashpilot`, and your entities and automations keep their ids.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/GeiserX/cashpilot-ha/main/docs/images/device-page.png" alt="The CashPilot device page in Home Assistant: total, today and month earnings, active services, fleet workers and a Collect earnings button" width="700"/>
+  <img src="https://raw.githubusercontent.com/GeiserX/cashpilot-ha/main/docs/images/device-page.png" alt="The CashPilotClub device page in Home Assistant: total, today and month earnings, active services, fleet workers and a Collect earnings button" width="700"/>
 </p>
 
 ## Features
@@ -27,14 +29,14 @@ A Home Assistant custom integration that monitors your [CashPilot](https://githu
 
 ## Quick start
 
-1. In HACS, search for **CashPilot**, download it and restart Home Assistant. Or open it in HACS directly:
+1. In HACS, search for **CashPilotClub**, download it and restart Home Assistant. Or open it in HACS directly:
 
    [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=GeiserX&repository=cashpilot-ha&category=integration)
 
-2. Go to **Settings > Devices & Services > Add Integration** and pick **CashPilot**.
-3. Enter the URL of your CashPilot instance (e.g., `http://cashpilot:8080`) and your CashPilot username and password.
+2. Go to **Settings > Devices & Services > Add Integration** and pick **CashPilotClub**.
+3. Enter the URL of your CashPilotClub server (e.g., `http://cashpilot:8080`) and your CashPilotClub username and password.
 
-Needs Home Assistant 2024.1.0 or later and a [CashPilot](https://github.com/GeiserX/CashPilot) instance it can reach. Manual install and details are in [Getting started](https://github.com/GeiserX/cashpilot-ha/blob/main/docs/getting-started.md).
+Needs Home Assistant 2024.1.0 or later and a [CashPilotClub](https://github.com/GeiserX/CashPilot) server it can reach. Manual install and details are in [Getting started](https://github.com/GeiserX/cashpilot-ha/blob/main/docs/getting-started.md).
 
 ## Documentation
 
@@ -42,19 +44,19 @@ Needs Home Assistant 2024.1.0 or later and a [CashPilot](https://github.com/Geis
 - [Usage](https://github.com/GeiserX/cashpilot-ha/blob/main/docs/usage.md): every sensor, switch and button, per device
 - [Example automations](https://github.com/GeiserX/cashpilot-ha/blob/main/docs/automations.md): daily earnings notification, service down alert, auto-restart
 - [Development](https://github.com/GeiserX/cashpilot-ha/blob/main/docs/development.md): tests and coverage
-- [Related projects](https://github.com/GeiserX/cashpilot-ha/blob/main/docs/related.md): the CashPilot family and other Home Assistant integrations by GeiserX
+- [Related projects](https://github.com/GeiserX/cashpilot-ha/blob/main/docs/related.md): the CashPilotClub family and other Home Assistant integrations by GeiserX
 
-Bugs and feature requests go to the [issue tracker](https://github.com/GeiserX/cashpilot-ha/issues).
+Bugs and feature requests go to the [issue tracker](https://github.com/GeiserX/cashpilot-ha/issues). Questions and ideas: [GitHub Discussions](https://github.com/GeiserX/CashPilot/discussions) or the [Discord server](https://discord.gg/UzsZYAh2yk).
 
 ## Useful tools & discounts
 
-If you are growing the fleet that CashPilot tracks, these tools and discounts pair well with this integration:
+If you are growing the fleet that CashPilotClub tracks, these tools and discounts pair well with this integration:
 
-- **[Seeed Studio](https://www.seeedstudio.com/?ref=z9chjIn)** — Home Assistant Green and single-board computers to run Home Assistant next to your CashPilot workers.
-- **[FreshMiners](https://freshminers.com/?ref=35)** — miners and homelab hardware shipped from the EU, for more devices earning in CashPilot.
-- **[CoinTracking](https://cointracking.info?ref=G962413)** — crypto tax reports and portfolio tracking for what your CashPilot services pay out; **10% off** paid plans with code `G962413`.
+- **[Seeed Studio](https://www.seeedstudio.com/?ref=z9chjIn)** — Home Assistant Green and single-board computers to run Home Assistant next to your CashPilotClub workers.
+- **[FreshMiners](https://freshminers.com/?ref=35)** — miners and homelab hardware shipped from the EU, for more devices earning in CashPilotClub.
+- **[CoinTracking](https://cointracking.info?ref=G962413)** — crypto tax reports and portfolio tracking for what your CashPilotClub services pay out; **10% off** paid plans with code `G962413`.
 - **[CoinLedger](https://coinledger.io?fpr=yzipn7)** — crypto tax reports built from your wallet and exchange history; **10% off** with code `CRYPTOTAX10`.
-- **[Better Stack](https://betterstack.com/?ref=b-kcns)** — uptime monitoring and alerts for your CashPilot dashboard and workers.
+- **[Better Stack](https://betterstack.com/?ref=b-kcns)** — uptime monitoring and alerts for your CashPilotClub dashboard and workers.
 - More tools and discounts across GeiserX projects: **[geiserx.github.io/referrals](https://geiserx.github.io/referrals/)**.
 
 <sub>Some links above may be affiliate links — if you use them, the author may earn a small commission at no extra cost to you, which helps keep this project maintained. Direct support: [GitHub Sponsors](https://github.com/sponsors/geiserx) · [Buy Me a Coffee](https://www.buymeacoffee.com/geiser).</sub>

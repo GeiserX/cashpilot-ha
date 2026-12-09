@@ -3,7 +3,7 @@
 from typing import Final
 
 DOMAIN: Final = "cashpilot"
-MANUFACTURER: Final = "CashPilot"
+MANUFACTURER: Final = "CashPilotClub"
 
 CONF_URL: Final = "url"
 CONF_USERNAME: Final = "username"

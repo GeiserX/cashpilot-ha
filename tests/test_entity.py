@@ -36,6 +36,8 @@ def test_cashpilot_entity_device_info():
     entity = CashPilotEntity(coord, ENTRY_ID)
     info = entity.device_info
     assert (DOMAIN, ENTRY_ID) in info["identifiers"]
+    # The device keeps the name "CashPilot": HA builds entity ids from it
+    # (sensor.cashpilot_total_earnings), and automations depend on those ids.
     assert info["name"] == "CashPilot"
     assert info["manufacturer"] == MANUFACTURER
 

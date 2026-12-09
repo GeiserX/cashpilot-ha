@@ -68,7 +68,7 @@ class CashPilotConfigFlow(ConfigFlow, domain=DOMAIN):
                 errors["base"] = "unknown"
             else:
                 return self.async_create_entry(
-                    title=f"CashPilot ({url})",
+                    title=f"CashPilotClub ({url})",
                     data={
                         CONF_URL: url,
                         CONF_USERNAME: username,

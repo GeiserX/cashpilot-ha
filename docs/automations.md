@@ -4,14 +4,14 @@
 
 ```yaml
 automation:
-  - alias: "CashPilot daily earnings summary"
+  - alias: "CashPilotClub daily earnings summary"
     trigger:
       - platform: time
         at: "22:00:00"
     action:
       - service: notify.mobile_app_phone
         data:
-          title: "CashPilot Earnings"
+          title: "CashPilotClub Earnings"
           message: >
             Today: ${{ states('sensor.cashpilot_today_earnings') }}
             Month: ${{ states('sensor.cashpilot_month_earnings') }}
@@ -22,7 +22,7 @@ automation:
 
 ```yaml
 automation:
-  - alias: "CashPilot service down alert"
+  - alias: "CashPilotClub service down alert"
     trigger:
       - platform: state
         entity_id: binary_sensor.honeygain_running
@@ -32,7 +32,7 @@ automation:
     action:
       - service: notify.mobile_app_phone
         data:
-          title: "CashPilot Alert"
+          title: "CashPilotClub Alert"
           message: "Honeygain has been down for 10 minutes."
 ```
 
@@ -40,7 +40,7 @@ automation:
 
 ```yaml
 automation:
-  - alias: "CashPilot auto-restart low health"
+  - alias: "CashPilotClub auto-restart low health"
     trigger:
       - platform: numeric_state
         entity_id: sensor.honeygain_health_score
