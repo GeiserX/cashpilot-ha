@@ -150,3 +150,53 @@ async def test_unload_entry_failure():
 
     assert result is False
     assert hass.data[DOMAIN]["test_id"] is coordinator
+
+
+# ---------------------------------------------------------------------------
+# Entry title after the CashPilotClub rename
+# ---------------------------------------------------------------------------
+
+
+async def _setup_with_title(title: str) -> tuple[MagicMock, MagicMock]:
+    hass = MagicMock()
+    hass.data = {}
+    hass.config_entries = MagicMock()
+    hass.config_entries.async_forward_entry_setups = AsyncMock()
+    entry = MagicMock()
+    entry.entry_id = "test_id"
+    entry.title = title
+    entry.data = {
+        CONF_URL: "http://cashpilot:8080",
+        CONF_USERNAME: "admin",
+        CONF_PASSWORD: "secret",
+    }
+    coordinator = MagicMock()
+    coordinator.async_config_entry_first_refresh = AsyncMock()
+    with patch(
+        "custom_components.cashpilot.async_get_clientsession",
+        return_value=MagicMock(),
+    ), patch(
+        "custom_components.cashpilot.CashPilotClient",
+        return_value=AsyncMock(),
+    ), patch(
+        "custom_components.cashpilot.CashPilotCoordinator",
+        return_value=coordinator,
+    ):
+        assert await async_setup_entry(hass, entry) is True
+    return hass, entry
+
+
+@pytest.mark.asyncio
+async def test_setup_entry_renames_old_generated_title():
+    """An entry titled the old generated way gets the CashPilotClub title."""
+    hass, entry = await _setup_with_title("CashPilot (http://cashpilot:8080)")
+    hass.config_entries.async_update_entry.assert_called_once_with(
+        entry, title="CashPilotClub (http://cashpilot:8080)"
+    )
+
+
+@pytest.mark.asyncio
+async def test_setup_entry_keeps_user_title():
+    """A title the user chose is left alone."""
+    hass, _ = await _setup_with_title("My earnings box")
+    hass.config_entries.async_update_entry.assert_not_called()
