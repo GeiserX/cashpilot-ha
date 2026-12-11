@@ -180,6 +180,17 @@ def _make_ha_mocks():
     update_coord_mod.UpdateFailed = type("UpdateFailed", (Exception,), {})
     mods["homeassistant.helpers.update_coordinator"] = update_coord_mod
 
+    # homeassistant.exceptions with real exception classes
+    exceptions_mod = ModuleType("homeassistant.exceptions")
+    exceptions_mod.HomeAssistantError = type("HomeAssistantError", (Exception,), {})
+    exceptions_mod.ConfigEntryNotReady = type(
+        "ConfigEntryNotReady", (exceptions_mod.HomeAssistantError,), {}
+    )
+    exceptions_mod.ConfigEntryAuthFailed = type(
+        "ConfigEntryAuthFailed", (exceptions_mod.HomeAssistantError,), {}
+    )
+    mods["homeassistant.exceptions"] = exceptions_mod
+
     # homeassistant.data_entry_flow
     mods["homeassistant.data_entry_flow"] = MagicMock()
 

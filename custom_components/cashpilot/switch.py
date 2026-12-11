@@ -12,7 +12,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from .api import CashPilotError
 from .const import DATA_SERVICES, DOMAIN
 from .coordinator import CashPilotConfigEntry, CashPilotCoordinator
-from .entity import CashPilotServiceEntity
+from .entity import CashPilotServiceEntity, async_add_service_entities
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -25,19 +25,15 @@ async def async_setup_entry(
     """Set up CashPilot switch entities."""
     coordinator: CashPilotCoordinator = hass.data[DOMAIN][entry.entry_id]
     entry_id = entry.entry_id
-    entities: list[SwitchEntity] = []
 
-    services = coordinator.data.get(DATA_SERVICES, [])
-    for svc in services:
-        slug = svc.get("slug", "")
-        name = svc.get("name", slug)
-        if not slug:
-            continue
-        entities.append(
+    async_add_service_entities(
+        coordinator,
+        entry,
+        async_add_entities,
+        lambda slug, name: [
             CashPilotServiceSwitch(coordinator, entry_id, slug, name)
-        )
-
-    async_add_entities(entities)
+        ],
+    )
 
 
 class CashPilotServiceSwitch(CashPilotServiceEntity, SwitchEntity):

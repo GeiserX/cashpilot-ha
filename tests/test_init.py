@@ -200,3 +200,74 @@ async def test_setup_entry_keeps_user_title():
     """A title the user chose is left alone."""
     hass, _ = await _setup_with_title("My earnings box")
     hass.config_entries.async_update_entry.assert_not_called()
+
+
+# ---------------------------------------------------------------------------
+# Initial login errors
+# ---------------------------------------------------------------------------
+
+
+async def _setup_with_login_error(err: Exception) -> None:
+    hass = MagicMock()
+    hass.data = {}
+    hass.config_entries = MagicMock()
+    hass.config_entries.async_forward_entry_setups = AsyncMock()
+    entry = MagicMock()
+    entry.entry_id = "test_id"
+    entry.title = "CashPilotClub (http://cashpilot:8080)"
+    entry.data = {
+        CONF_URL: "http://cashpilot:8080",
+        CONF_USERNAME: "admin",
+        CONF_PASSWORD: "secret",
+    }
+    client = AsyncMock()
+    client.async_login.side_effect = err
+    with patch(
+        "custom_components.cashpilot.async_get_clientsession",
+        return_value=MagicMock(),
+    ), patch(
+        "custom_components.cashpilot.CashPilotClient",
+        return_value=client,
+    ):
+        await async_setup_entry(hass, entry)
+
+
+@pytest.mark.asyncio
+async def test_setup_entry_login_connection_error_not_ready():
+    """An unreachable CashPilot at startup makes HA retry the entry later."""
+    from homeassistant.exceptions import ConfigEntryNotReady
+
+    from custom_components.cashpilot.api import CashPilotConnectionError
+
+    with pytest.raises(ConfigEntryNotReady):
+        await _setup_with_login_error(CashPilotConnectionError("down"))
+
+
+@pytest.mark.asyncio
+async def test_setup_entry_login_server_error_not_ready():
+    """A server error on login (e.g. 500) is transient, not a bad login."""
+    from homeassistant.exceptions import ConfigEntryNotReady
+
+    from custom_components.cashpilot.api import CashPilotError
+
+    with pytest.raises(ConfigEntryNotReady):
+        await _setup_with_login_error(CashPilotError("Login failed with status 500"))
+
+
+@pytest.mark.asyncio
+async def test_setup_entry_login_invalid_auth_starts_reauth():
+    """A rejected login at startup hands the entry to the reauth flow."""
+    from homeassistant.exceptions import ConfigEntryAuthFailed
+
+    from custom_components.cashpilot.api import CashPilotAuthError
+
+    with pytest.raises(ConfigEntryAuthFailed):
+        await _setup_with_login_error(CashPilotAuthError("bad"))
+
+
+@pytest.mark.asyncio
+async def test_setup_retries_login_timeout():
+    from homeassistant.exceptions import ConfigEntryNotReady
+
+    with pytest.raises(ConfigEntryNotReady):
+        await _setup_with_login_error(TimeoutError())

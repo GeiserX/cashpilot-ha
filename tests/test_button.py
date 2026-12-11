@@ -176,3 +176,45 @@ async def test_restart_button_press_error():
     await btn.async_press()
 
     coord.async_request_refresh.assert_not_awaited()
+
+
+# ---------------------------------------------------------------------------
+# Dynamic service discovery
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_dynamic_service_discovery():
+    """Services that appear after setup get entities once, and the listener unloads."""
+    from custom_components.cashpilot.button import CashPilotServiceRestartButton as _Cls
+
+    data = make_coordinator_data(services=[MOCK_SERVICES[0]])
+    coord = make_mock_coordinator(data=data)
+    hass = MagicMock()
+    hass.data = {DOMAIN: {ENTRY_ID: coord}}
+    entry = MagicMock()
+    entry.entry_id = ENTRY_ID
+
+    added = []
+    async_add_entities = MagicMock(side_effect=lambda entities: added.extend(entities))
+
+    await async_setup_entry(hass, entry, async_add_entities)
+    assert len(added) == 1 + 1
+
+    # A new service shows up in a later refresh
+    coord.data[DATA_SERVICES] = list(MOCK_SERVICES)
+    assert len(coord._listeners) == 1
+    coord._listeners[0]()
+    assert len(added) == 1 + 2
+    assert isinstance(added[-1], _Cls)
+    assert added[-1]._slug == "earnapp"
+
+    # Later refreshes do not add the same services again
+    coord._listeners[0]()
+    assert len(added) == 1 + 2
+    assert async_add_entities.call_count == 2
+
+    # The listener is removed when the entry unloads
+    entry.async_on_unload.assert_called_once()
+    entry.async_on_unload.call_args.args[0]()
+    assert coord._listeners == []

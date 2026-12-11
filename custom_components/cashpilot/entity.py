@@ -2,11 +2,53 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable, Iterable
+from typing import TYPE_CHECKING
+
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DOMAIN, MANUFACTURER
+from .const import DATA_SERVICES, DOMAIN, MANUFACTURER
 from .coordinator import CashPilotCoordinator
+
+if TYPE_CHECKING:
+    from homeassistant.helpers.entity import Entity
+
+
+def async_add_service_entities(
+    coordinator: CashPilotCoordinator,
+    entry: ConfigEntry,
+    async_add_entities: AddEntitiesCallback,
+    create: Callable[[str, str], Iterable[Entity]],
+    initial: Iterable[Entity] = (),
+) -> None:
+    """Add per-service entities now and for services that appear later.
+
+    ``create(slug, name)`` builds the entities for one service. Each slug is
+    added once; the listener that watches for new services is removed when
+    the config entry unloads.
+    """
+    known_slugs: set[str] = set()
+
+    def _new_service_entities() -> list[Entity]:
+        entities: list[Entity] = []
+        for svc in coordinator.data.get(DATA_SERVICES, []):
+            slug = svc.get("slug", "")
+            if not slug or slug in known_slugs:
+                continue
+            known_slugs.add(slug)
+            entities.extend(create(slug, svc.get("name", slug)))
+        return entities
+
+    async_add_entities([*initial, *_new_service_entities()])
+
+    def _handle_coordinator_update() -> None:
+        if new_entities := _new_service_entities():
+            async_add_entities(new_entities)
+
+    entry.async_on_unload(coordinator.async_add_listener(_handle_coordinator_update))
 
 
 class CashPilotEntity(CoordinatorEntity[CashPilotCoordinator]):
