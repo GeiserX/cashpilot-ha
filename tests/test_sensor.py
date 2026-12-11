@@ -556,3 +556,89 @@ async def test_dynamic_service_discovery():
 
     # 5 new sensors for earnapp
     assert len(added) == 14
+
+
+# ---------------------------------------------------------------------------
+# Service balance currency and precision
+# ---------------------------------------------------------------------------
+
+
+def _balance_sensor(svc: dict) -> CashPilotServiceBalanceSensor:
+    coord = make_mock_coordinator(data=make_coordinator_data(services=[svc]))
+    return CashPilotServiceBalanceSensor(coord, ENTRY_ID, svc["slug"], "Test")
+
+
+def test_service_balance_native_currency_unit():
+    """A service paying in MYST reports MYST, not USD."""
+    s = _balance_sensor({"slug": "mysterium", "balance": 1.2345, "currency": "MYST"})
+    assert s.native_unit_of_measurement == "MYST"
+    assert s.suggested_display_precision > 2
+
+
+def test_service_balance_xmr_precision():
+    """XMR balances are tiny, so two decimals would show 0.00."""
+    s = _balance_sensor({"slug": "xmrig", "balance": 0.000123, "currency": "XMR"})
+    assert s.native_unit_of_measurement == "XMR"
+    assert s.suggested_display_precision >= 6
+
+
+def test_service_balance_usd_two_decimals():
+    """USD balances keep two decimals."""
+    s = _balance_sensor({"slug": "honeygain", "balance": 15.0, "currency": "USD"})
+    assert s.native_unit_of_measurement == "USD"
+    assert s.suggested_display_precision == 2
+
+
+def test_service_balance_missing_currency_falls_back_to_usd():
+    """Rows without a currency (older CashPilot) stay USD."""
+    s = _balance_sensor({"slug": "honeygain", "balance": 15.0})
+    assert s.native_unit_of_measurement == "USD"
+    assert s.suggested_display_precision == 2
+
+
+def test_service_balance_empty_currency_falls_back_to_usd():
+    """A null or empty currency falls back to USD."""
+    s = _balance_sensor({"slug": "honeygain", "balance": 15.0, "currency": None})
+    assert s.native_unit_of_measurement == "USD"
+    s = _balance_sensor({"slug": "honeygain", "balance": 15.0, "currency": ""})
+    assert s.native_unit_of_measurement == "USD"
+
+
+def test_service_balance_unknown_slug_falls_back_to_usd():
+    """A service no longer in the data still reports a unit."""
+    coord = make_mock_coordinator(data=make_coordinator_data(services=[]))
+    s = CashPilotServiceBalanceSensor(coord, ENTRY_ID, "gone", "Gone")
+    assert s.native_unit_of_measurement == "USD"
+    assert s.suggested_display_precision == 2
+
+
+@pytest.mark.asyncio
+async def test_listener_removed_on_unload():
+    """The discovery listener is registered for removal on unload."""
+    coord = make_mock_coordinator()
+    hass = MagicMock()
+    hass.data = {DOMAIN: {ENTRY_ID: coord}}
+    entry = MagicMock()
+    entry.entry_id = ENTRY_ID
+
+    await async_setup_entry(hass, entry, MagicMock())
+
+    assert len(coord._listeners) == 1
+    entry.async_on_unload.assert_called_once()
+    entry.async_on_unload.call_args.args[0]()
+    assert coord._listeners == []
+
+
+@pytest.mark.parametrize(
+    "sensor_cls",
+    [CashPilotTotalEarningsSensor, CashPilotTodayEarningsSensor, CashPilotMonthEarningsSensor],
+)
+def test_no_readings_is_distinct_from_a_measured_zero(sensor_cls):
+    summary = {"total": 0, "today": 0, "month": 0, "has_readings": False}
+    coord = make_mock_coordinator(data=make_coordinator_data(summary=summary))
+    sensor = sensor_cls(coord, ENTRY_ID)
+    assert sensor.native_value is None
+    coord.data[DATA_SUMMARY]["has_readings"] = True
+    assert sensor.native_value == 0
+    del coord.data[DATA_SUMMARY]["has_readings"]  # Older servers omit this field.
+    assert sensor.native_value == 0

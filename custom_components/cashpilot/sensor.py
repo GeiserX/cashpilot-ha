@@ -15,7 +15,23 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import DATA_FLEET, DATA_SERVICES, DATA_SUMMARY, DOMAIN
 from .coordinator import CashPilotConfigEntry, CashPilotCoordinator
-from .entity import CashPilotEntity, CashPilotServiceEntity
+from .entity import (
+    CashPilotEntity,
+    CashPilotServiceEntity,
+    async_add_service_entities,
+)
+
+# CashPilot reports each service's balance in the currency it pays in. Fiat
+# needs two decimals; crypto balances are often far below 0.01.
+DEFAULT_CURRENCY = "USD"
+DEFAULT_PRECISION = 4
+CURRENCY_PRECISION: dict[str, int] = {
+    "USD": 2,
+    "EUR": 2,
+    "GBP": 2,
+    "BTC": 8,
+    "XMR": 6,
+}
 
 
 async def async_setup_entry(
@@ -48,39 +64,16 @@ async def async_setup_entry(
             ]
         )
 
-    # Per-service sensors
-    known_slugs: set[str] = set()
-    services = coordinator.data.get(DATA_SERVICES, [])
-    for svc in services:
-        slug = svc.get("slug", "")
-        name = svc.get("name", slug)
-        if not slug:
-            continue
-        known_slugs.add(slug)
-        entities.extend(
-            _create_service_sensors(coordinator, entry_id, slug, name)
-        )
-
-    async_add_entities(entities)
-
-    # Register listener for dynamic service discovery
-    def _handle_new_services() -> None:
-        """Add entities for newly discovered services."""
-        new_entities: list[SensorEntity] = []
-        current_services = coordinator.data.get(DATA_SERVICES, [])
-        for svc in current_services:
-            slug = svc.get("slug", "")
-            name = svc.get("name", slug)
-            if not slug or slug in known_slugs:
-                continue
-            known_slugs.add(slug)
-            new_entities.extend(
-                _create_service_sensors(coordinator, entry_id, slug, name)
-            )
-        if new_entities:
-            async_add_entities(new_entities)
-
-    coordinator.async_add_listener(_handle_new_services)
+    # Per-service sensors, including services that appear later
+    async_add_service_entities(
+        coordinator,
+        entry,
+        async_add_entities,
+        lambda slug, name: _create_service_sensors(
+            coordinator, entry_id, slug, name
+        ),
+        initial=entities,
+    )
 
 
 def _create_service_sensors(
@@ -104,8 +97,14 @@ def _create_service_sensors(
 # ---------------------------------------------------------------------------
 
 
+def _earnings_summary(coordinator: CashPilotCoordinator) -> dict[str, Any]:
+    """Older dashboards omit has_readings. Only an explicit false means no data."""
+    summary = coordinator.data.get(DATA_SUMMARY, {})
+    return {} if summary.get("has_readings") is False else summary
+
+
 class CashPilotTotalEarningsSensor(CashPilotEntity, SensorEntity):
-    """Total lifetime earnings."""
+    """Current provider balances in USD before sign-up bonus deductions."""
 
     _attr_translation_key = "total_earnings"
     _attr_icon = "mdi:currency-usd"
@@ -121,7 +120,7 @@ class CashPilotTotalEarningsSensor(CashPilotEntity, SensorEntity):
 
     @property
     def native_value(self) -> float | None:
-        summary = self.coordinator.data.get(DATA_SUMMARY, {})
+        summary = _earnings_summary(self.coordinator)
         return summary.get("total")
 
 
@@ -142,12 +141,12 @@ class CashPilotTodayEarningsSensor(CashPilotEntity, SensorEntity):
 
     @property
     def native_value(self) -> float | None:
-        summary = self.coordinator.data.get(DATA_SUMMARY, {})
+        summary = _earnings_summary(self.coordinator)
         return summary.get("today")
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        summary = self.coordinator.data.get(DATA_SUMMARY, {})
+        summary = _earnings_summary(self.coordinator)
         change = summary.get("today_change")
         if change is not None:
             return {"change": change}
@@ -171,12 +170,12 @@ class CashPilotMonthEarningsSensor(CashPilotEntity, SensorEntity):
 
     @property
     def native_value(self) -> float | None:
-        summary = self.coordinator.data.get(DATA_SUMMARY, {})
+        summary = _earnings_summary(self.coordinator)
         return summary.get("month")
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        summary = self.coordinator.data.get(DATA_SUMMARY, {})
+        summary = _earnings_summary(self.coordinator)
         change = summary.get("month_change")
         if change is not None:
             return {"change": change}
@@ -279,9 +278,7 @@ class CashPilotServiceBalanceSensor(CashPilotServiceEntity, SensorEntity):
 
     _attr_translation_key = "service_balance"
     _attr_icon = "mdi:wallet"
-    _attr_native_unit_of_measurement = "USD"
     _attr_state_class = SensorStateClass.TOTAL
-    _attr_suggested_display_precision = 2
 
     def __init__(
         self,
@@ -293,12 +290,27 @@ class CashPilotServiceBalanceSensor(CashPilotServiceEntity, SensorEntity):
         super().__init__(coordinator, entry_id, slug, service_name)
         self._attr_unique_id = f"{entry_id}_{slug}_balance"
 
-    @property
-    def native_value(self) -> float | None:
+    def _service(self) -> dict[str, Any]:
         for svc in self.coordinator.data.get(DATA_SERVICES, []):
             if svc.get("slug") == self._slug:
-                return svc.get("balance")
-        return None
+                return svc
+        return {}
+
+    @property
+    def native_value(self) -> float | None:
+        return self._service().get("balance")
+
+    @property
+    def native_unit_of_measurement(self) -> str:
+        """Return the currency the service pays in (MYST, XMR, ...)."""
+        return self._service().get("currency") or DEFAULT_CURRENCY
+
+    @property
+    def suggested_display_precision(self) -> int:
+        """Return enough decimals for the service's currency."""
+        return CURRENCY_PRECISION.get(
+            self.native_unit_of_measurement.upper(), DEFAULT_PRECISION
+        )
 
 
 class CashPilotServiceHealthSensor(CashPilotServiceEntity, SensorEntity):

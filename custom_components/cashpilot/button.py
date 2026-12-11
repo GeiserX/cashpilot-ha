@@ -9,9 +9,13 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .api import CashPilotError
-from .const import DATA_SERVICES, DOMAIN
+from .const import DOMAIN
 from .coordinator import CashPilotConfigEntry, CashPilotCoordinator
-from .entity import CashPilotEntity, CashPilotServiceEntity
+from .entity import (
+    CashPilotEntity,
+    CashPilotServiceEntity,
+    async_add_service_entities,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -24,23 +28,17 @@ async def async_setup_entry(
     """Set up CashPilot button entities."""
     coordinator: CashPilotCoordinator = hass.data[DOMAIN][entry.entry_id]
     entry_id = entry.entry_id
-    entities: list[ButtonEntity] = []
 
-    # Dashboard-level button
-    entities.append(CashPilotCollectButton(coordinator, entry_id))
-
-    # Per-service restart buttons
-    services = coordinator.data.get(DATA_SERVICES, [])
-    for svc in services:
-        slug = svc.get("slug", "")
-        name = svc.get("name", slug)
-        if not slug:
-            continue
-        entities.append(
+    # Dashboard-level button, then one restart button per service
+    async_add_service_entities(
+        coordinator,
+        entry,
+        async_add_entities,
+        lambda slug, name: [
             CashPilotServiceRestartButton(coordinator, entry_id, slug, name)
-        )
-
-    async_add_entities(entities)
+        ],
+        initial=[CashPilotCollectButton(coordinator, entry_id)],
+    )
 
 
 class CashPilotCollectButton(CashPilotEntity, ButtonEntity):

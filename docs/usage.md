@@ -4,11 +4,13 @@
 
 | Entity | Type | Description |
 |--------|------|-------------|
-| `sensor.cashpilot_total_earnings` | Sensor | Lifetime cumulative earnings (USD) |
+| `sensor.cashpilot_total_earnings` | Sensor | Current provider balances converted to USD, before sign-up bonus deductions |
 | `sensor.cashpilot_today_earnings` | Sensor | Earnings for today (USD) |
 | `sensor.cashpilot_month_earnings` | Sensor | Earnings for the current month (USD) |
 | `sensor.cashpilot_active_services` | Sensor | Number of active services |
 | `button.cashpilot_collect_earnings` | Button | Trigger manual earnings collection |
+
+When the dashboard reports no readings yet, the three earnings sensors show unknown. A measured zero still shows as zero.
 
 ## Fleet sensors (only if fleet mode is configured)
 
@@ -19,11 +21,11 @@
 
 ## Per-service devices (one device per deployed service)
 
-Each service gets a device named after it, and its entities take that name: the Honeygain device shows "Honeygain Balance" as `sensor.honeygain_balance`. In the table, `<service>` is the service name in lower case with spaces and punctuation turned into `_`.
+New services appear on the next refresh, including their switches and restart buttons. Each service gets a device named after it. For example, the Honeygain device shows "Honeygain Balance" as `sensor.honeygain_balance`. In the table, `<service>` is the service name in lower case with spaces and punctuation turned into `_`.
 
 | Entity | Type | Description |
 |--------|------|-------------|
-| `sensor.<service>_balance` | Sensor | Service balance (USD) |
+| `sensor.<service>_balance` | Sensor | Balance in the unit the service reports. If the currency is missing, the sensor uses USD. |
 | `sensor.<service>_health_score` | Sensor | Health score (0-100%) |
 | `sensor.<service>_uptime` | Sensor | Uptime percentage |
 | `sensor.<service>_cpu` | Sensor | CPU usage (diagnostic) |
