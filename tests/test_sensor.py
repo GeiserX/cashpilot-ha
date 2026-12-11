@@ -627,3 +627,18 @@ async def test_listener_removed_on_unload():
     entry.async_on_unload.assert_called_once()
     entry.async_on_unload.call_args.args[0]()
     assert coord._listeners == []
+
+
+@pytest.mark.parametrize(
+    "sensor_cls",
+    [CashPilotTotalEarningsSensor, CashPilotTodayEarningsSensor, CashPilotMonthEarningsSensor],
+)
+def test_no_readings_is_distinct_from_a_measured_zero(sensor_cls):
+    summary = {"total": 0, "today": 0, "month": 0, "has_readings": False}
+    coord = make_mock_coordinator(data=make_coordinator_data(summary=summary))
+    sensor = sensor_cls(coord, ENTRY_ID)
+    assert sensor.native_value is None
+    coord.data[DATA_SUMMARY]["has_readings"] = True
+    assert sensor.native_value == 0
+    del coord.data[DATA_SUMMARY]["has_readings"]  # Older servers omit this field.
+    assert sensor.native_value == 0

@@ -97,8 +97,14 @@ def _create_service_sensors(
 # ---------------------------------------------------------------------------
 
 
+def _earnings_summary(coordinator: CashPilotCoordinator) -> dict[str, Any]:
+    """Older dashboards omit has_readings. Only an explicit false means no data."""
+    summary = coordinator.data.get(DATA_SUMMARY, {})
+    return {} if summary.get("has_readings") is False else summary
+
+
 class CashPilotTotalEarningsSensor(CashPilotEntity, SensorEntity):
-    """Total lifetime earnings."""
+    """Current provider balances in USD before sign-up bonus deductions."""
 
     _attr_translation_key = "total_earnings"
     _attr_icon = "mdi:currency-usd"
@@ -114,7 +120,7 @@ class CashPilotTotalEarningsSensor(CashPilotEntity, SensorEntity):
 
     @property
     def native_value(self) -> float | None:
-        summary = self.coordinator.data.get(DATA_SUMMARY, {})
+        summary = _earnings_summary(self.coordinator)
         return summary.get("total")
 
 
@@ -135,12 +141,12 @@ class CashPilotTodayEarningsSensor(CashPilotEntity, SensorEntity):
 
     @property
     def native_value(self) -> float | None:
-        summary = self.coordinator.data.get(DATA_SUMMARY, {})
+        summary = _earnings_summary(self.coordinator)
         return summary.get("today")
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        summary = self.coordinator.data.get(DATA_SUMMARY, {})
+        summary = _earnings_summary(self.coordinator)
         change = summary.get("today_change")
         if change is not None:
             return {"change": change}
@@ -164,12 +170,12 @@ class CashPilotMonthEarningsSensor(CashPilotEntity, SensorEntity):
 
     @property
     def native_value(self) -> float | None:
-        summary = self.coordinator.data.get(DATA_SUMMARY, {})
+        summary = _earnings_summary(self.coordinator)
         return summary.get("month")
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        summary = self.coordinator.data.get(DATA_SUMMARY, {})
+        summary = _earnings_summary(self.coordinator)
         change = summary.get("month_change")
         if change is not None:
             return {"change": change}
