@@ -14,7 +14,7 @@
         "data_description": {
           "url": "The base URL of your CashPilotClub server (defaults to the Home Assistant add-on address).",
           "api_key": "CASHPILOT_READONLY_API_KEY (recommended) or CASHPILOT_ADMIN_API_KEY.",
-          "read_only": "Keep enabled for CASHPILOT_READONLY_API_KEY so only sensor entities are registered. Uncheck for CASHPILOT_ADMIN_API_KEY.",
+          "read_only": "Keep enabled for CASHPILOT_READONLY_API_KEY so only sensor entities are registered. Uncheck for CASHPILOT_ADMIN_API_KEY to add buttons and switches; this needs a server that lets admin keys read GET /api/mode, and the entry stays read-only if the server does not.",
           "username": "Your CashPilotClub login username (only used when API key is empty).",
           "password": "Your CashPilotClub login password (only used when API key is empty)."
         }
