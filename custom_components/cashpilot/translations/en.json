@@ -32,6 +32,7 @@
     },
     "error": {
       "cannot_connect": "Failed to connect to CashPilotClub. Check the URL and ensure the server is reachable.",
+      "invalid_api_key": "Invalid or insufficient API key.",
       "invalid_auth": "Invalid username or password.",
       "insufficient_permissions": "The user does not have sufficient permissions. Use an owner account.",
       "unknown": "An unexpected error occurred."

@@ -81,9 +81,11 @@ class CashPilotConfigFlow(ConfigFlow, domain=DOMAIN):
                 except CashPilotConnectionError:
                     errors["base"] = "cannot_connect"
                 except CashPilotPermissionError:
-                    errors["base"] = "insufficient_permissions"
+                    errors["base"] = (
+                        "invalid_api_key" if api_key else "insufficient_permissions"
+                    )
                 except CashPilotAuthError:
-                    errors["base"] = "invalid_auth"
+                    errors["base"] = "invalid_api_key" if api_key else "invalid_auth"
                 except Exception:
                     _LOGGER.exception("Unexpected error during config flow")
                     errors["base"] = "unknown"
@@ -157,9 +159,11 @@ class CashPilotConfigFlow(ConfigFlow, domain=DOMAIN):
                 except CashPilotConnectionError:
                     errors["base"] = "cannot_connect"
                 except CashPilotPermissionError:
-                    errors["base"] = "insufficient_permissions"
+                    errors["base"] = (
+                        "invalid_api_key" if api_key else "insufficient_permissions"
+                    )
                 except CashPilotAuthError:
-                    errors["base"] = "invalid_auth"
+                    errors["base"] = "invalid_api_key" if api_key else "invalid_auth"
                 except Exception:
                     _LOGGER.exception("Unexpected error during reauth")
                     errors["base"] = "unknown"

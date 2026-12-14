@@ -797,3 +797,86 @@ async def test_step_reauth_confirm_admin_when_unchecked_and_probe_is_admin():
     mock_client.async_probe_read_only.assert_awaited_once()
     updated = flow.hass.config_entries.async_update_entry.call_args.kwargs["data"]
     assert updated[CONF_READ_ONLY] is False
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "exc",
+    [CashPilotAuthError("401"), CashPilotPermissionError("403")],
+)
+async def test_step_user_api_key_auth_or_permission_error_shows_invalid_api_key(exc):
+    """401 or 403 on an API-key entry shows invalid_api_key, not invalid username/password."""
+    flow = CashPilotConfigFlow()
+    user_input = {
+        CONF_URL: "http://cashpilot:8080",
+        CONF_API_KEY: "bad-or-fleet-key",
+        CONF_READ_ONLY: True,
+    }
+
+    with patch("custom_components.cashpilot.config_flow.aiohttp.ClientSession") as mock_session_cls:
+        mock_session = AsyncMock()
+        mock_session_cls.return_value.__aenter__ = AsyncMock(return_value=mock_session)
+        mock_session_cls.return_value.__aexit__ = AsyncMock(return_value=False)
+
+        with patch("custom_components.cashpilot.config_flow.CashPilotClient") as mock_client_cls:
+            mock_client = AsyncMock()
+            mock_client.async_get_earnings_summary = AsyncMock(side_effect=exc)
+            mock_client_cls.return_value = mock_client
+
+            result = await flow.async_step_user(user_input=user_input)
+
+    assert result["type"] == "form"
+    assert result["errors"]["base"] == "invalid_api_key"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "exc",
+    [CashPilotAuthError("401"), CashPilotPermissionError("403")],
+)
+async def test_step_reauth_confirm_api_key_auth_or_permission_error_shows_invalid_api_key(exc):
+    """401 or 403 during API-key reauth shows invalid_api_key, not invalid username/password."""
+    flow = CashPilotConfigFlow()
+    flow.context = {"entry_id": "test_entry"}
+
+    mock_entry = MagicMock()
+    mock_entry.data = {
+        CONF_URL: "http://cashpilot:8080",
+        CONF_API_KEY: "old-key",
+        CONF_READ_ONLY: True,
+    }
+    mock_entry.entry_id = "test_entry"
+
+    flow.hass = MagicMock()
+    flow.hass.config_entries.async_get_entry.return_value = mock_entry
+
+    await flow.async_step_reauth(entry_data={})
+
+    with patch("custom_components.cashpilot.config_flow.aiohttp.ClientSession") as mock_session_cls:
+        mock_session = AsyncMock()
+        mock_session_cls.return_value.__aenter__ = AsyncMock(return_value=mock_session)
+        mock_session_cls.return_value.__aexit__ = AsyncMock(return_value=False)
+
+        with patch("custom_components.cashpilot.config_flow.CashPilotClient") as mock_client_cls:
+            mock_client = AsyncMock()
+            mock_client.async_get_earnings_summary = AsyncMock(side_effect=exc)
+            mock_client_cls.return_value = mock_client
+
+            result = await flow.async_step_reauth_confirm(
+                user_input={CONF_API_KEY: "bad-or-fleet-key", CONF_READ_ONLY: True}
+            )
+
+    assert result["type"] == "form"
+    assert result["errors"]["base"] == "invalid_api_key"
+
+
+def test_strings_and_translations_define_invalid_api_key():
+    """Both strings.json and translations/en.json define the invalid_api_key error."""
+    import json
+    from pathlib import Path
+
+    base = Path(__file__).resolve().parents[1] / "custom_components" / "cashpilot"
+    for rel in ("strings.json", "translations/en.json"):
+        data = json.loads((base / rel).read_text(encoding="utf-8"))
+        msg = data["config"]["error"]["invalid_api_key"]
+        assert "API key" in msg
