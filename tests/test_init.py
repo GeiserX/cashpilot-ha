@@ -8,10 +8,18 @@ import pytest
 
 from custom_components.cashpilot import (
     PLATFORMS,
+    READ_ONLY_PLATFORMS,
     async_setup_entry,
     async_unload_entry,
 )
-from custom_components.cashpilot.const import CONF_PASSWORD, CONF_URL, CONF_USERNAME, DOMAIN
+from custom_components.cashpilot.const import (
+    CONF_API_KEY,
+    CONF_PASSWORD,
+    CONF_READ_ONLY,
+    CONF_URL,
+    CONF_USERNAME,
+    DOMAIN,
+)
 
 
 # ---------------------------------------------------------------------------
@@ -271,3 +279,265 @@ async def test_setup_retries_login_timeout():
 
     with pytest.raises(ConfigEntryNotReady):
         await _setup_with_login_error(TimeoutError())
+
+
+@pytest.mark.asyncio
+async def test_setup_entry_readonly_api_key_registers_only_read_platforms():
+    """Read-only API key skips /login and registers only sensor & binary_sensor."""
+    hass = MagicMock()
+    hass.data = {}
+    hass.config_entries = MagicMock()
+    hass.config_entries.async_forward_entry_setups = AsyncMock()
+    hass.config_entries.async_unload_platforms = AsyncMock(return_value=True)
+
+    entry = MagicMock()
+    entry.entry_id = "ro_entry"
+    entry.title = "CashPilotClub (http://cashpilot:8080)"
+    entry.data = {
+        CONF_URL: "http://cashpilot:8080",
+        CONF_API_KEY: "ro-token",
+        CONF_READ_ONLY: True,
+    }
+
+    mock_client = AsyncMock()
+    mock_coordinator = MagicMock()
+    mock_coordinator.async_config_entry_first_refresh = AsyncMock()
+
+    with patch(
+        "custom_components.cashpilot.async_get_clientsession",
+        return_value=MagicMock(),
+    ), patch(
+        "custom_components.cashpilot.CashPilotClient",
+        return_value=mock_client,
+    ), patch(
+        "custom_components.cashpilot.CashPilotCoordinator",
+        return_value=mock_coordinator,
+    ):
+        assert await async_setup_entry(hass, entry) is True
+
+    mock_client.async_login.assert_not_awaited()
+    mock_client.async_get_earnings_summary.assert_awaited_once()
+    hass.config_entries.async_forward_entry_setups.assert_awaited_once_with(
+        entry, READ_ONLY_PLATFORMS
+    )
+    assert "button" not in READ_ONLY_PLATFORMS
+    assert "switch" not in READ_ONLY_PLATFORMS
+    assert "sensor" in READ_ONLY_PLATFORMS
+    assert "binary_sensor" in READ_ONLY_PLATFORMS
+
+    assert await async_unload_entry(hass, entry) is True
+    hass.config_entries.async_unload_platforms.assert_awaited_once_with(
+        entry, READ_ONLY_PLATFORMS
+    )
+
+
+@pytest.mark.asyncio
+async def test_setup_entry_admin_api_key_registers_all_platforms():
+    """Admin API key skips /login and registers all four platforms."""
+    hass = MagicMock()
+    hass.data = {}
+    hass.config_entries = MagicMock()
+    hass.config_entries.async_forward_entry_setups = AsyncMock()
+
+    entry = MagicMock()
+    entry.entry_id = "admin_entry"
+    entry.title = "CashPilotClub (http://cashpilot:8080)"
+    entry.data = {
+        CONF_URL: "http://cashpilot:8080",
+        CONF_API_KEY: "admin-token",
+        CONF_READ_ONLY: False,
+    }
+
+    mock_client = AsyncMock()
+    mock_coordinator = MagicMock()
+    mock_coordinator.async_config_entry_first_refresh = AsyncMock()
+
+    with patch(
+        "custom_components.cashpilot.async_get_clientsession",
+        return_value=MagicMock(),
+    ), patch(
+        "custom_components.cashpilot.CashPilotClient",
+        return_value=mock_client,
+    ), patch(
+        "custom_components.cashpilot.CashPilotCoordinator",
+        return_value=mock_coordinator,
+    ):
+        assert await async_setup_entry(hass, entry) is True
+
+    mock_client.async_login.assert_not_awaited()
+    hass.config_entries.async_forward_entry_setups.assert_awaited_once_with(
+        entry, PLATFORMS
+    )
+
+
+@pytest.mark.asyncio
+async def test_setup_entry_mapping_proxy_type_readonly_registers_only_read_platforms():
+    """Real HA ConfigEntry.data is a MappingProxyType; read-only entries must still get READ_ONLY_PLATFORMS."""
+    from types import MappingProxyType
+
+    hass = MagicMock()
+    hass.data = {}
+    hass.config_entries = MagicMock()
+    hass.config_entries.async_forward_entry_setups = AsyncMock()
+
+    entry = MagicMock()
+    entry.entry_id = "mapping_proxy_ro"
+    entry.title = "CashPilotClub (http://cashpilot:8080)"
+    entry.data = MappingProxyType(
+        {
+            CONF_URL: "http://cashpilot:8080",
+            CONF_API_KEY: "ro-token",
+            CONF_READ_ONLY: True,
+        }
+    )
+
+    mock_client = AsyncMock()
+    mock_coordinator = MagicMock()
+    mock_coordinator.async_config_entry_first_refresh = AsyncMock()
+
+    with patch(
+        "custom_components.cashpilot.async_get_clientsession",
+        return_value=MagicMock(),
+    ), patch(
+        "custom_components.cashpilot.CashPilotClient",
+        return_value=mock_client,
+    ), patch(
+        "custom_components.cashpilot.CashPilotCoordinator",
+        return_value=mock_coordinator,
+    ):
+        assert await async_setup_entry(hass, entry) is True
+
+    hass.config_entries.async_forward_entry_setups.assert_awaited_once_with(
+        entry, READ_ONLY_PLATFORMS
+    )
+
+
+@pytest.mark.asyncio
+async def test_setup_entry_missing_read_only_key_fails_closed_to_read_only():
+    """An API-key entry without CONF_READ_ONLY defaults to READ_ONLY_PLATFORMS (fail-closed)."""
+    from types import MappingProxyType
+
+    hass = MagicMock()
+    hass.data = {}
+    hass.config_entries = MagicMock()
+    hass.config_entries.async_forward_entry_setups = AsyncMock()
+
+    entry = MagicMock()
+    entry.entry_id = "missing_ro_flag"
+    entry.title = "CashPilotClub (http://cashpilot:8080)"
+    entry.data = MappingProxyType(
+        {
+            CONF_URL: "http://cashpilot:8080",
+            CONF_API_KEY: "some-token",
+        }
+    )
+
+    mock_client = AsyncMock()
+    mock_coordinator = MagicMock()
+    mock_coordinator.async_config_entry_first_refresh = AsyncMock()
+
+    with patch(
+        "custom_components.cashpilot.async_get_clientsession",
+        return_value=MagicMock(),
+    ), patch(
+        "custom_components.cashpilot.CashPilotClient",
+        return_value=mock_client,
+    ), patch(
+        "custom_components.cashpilot.CashPilotCoordinator",
+        return_value=mock_coordinator,
+    ):
+        assert await async_setup_entry(hass, entry) is True
+
+    hass.config_entries.async_forward_entry_setups.assert_awaited_once_with(
+        entry, READ_ONLY_PLATFORMS
+    )
+
+
+@pytest.mark.asyncio
+async def test_unload_entry_uses_stored_platforms_after_reauth_flips_read_only():
+    """Unloading after reauth flips CONF_READ_ONLY unloads the originally set up platforms."""
+    from types import MappingProxyType
+
+    hass = MagicMock()
+    hass.data = {}
+    hass.config_entries = MagicMock()
+    hass.config_entries.async_forward_entry_setups = AsyncMock()
+    hass.config_entries.async_unload_platforms = AsyncMock(return_value=True)
+
+    entry = MagicMock()
+    entry.entry_id = "flip_entry"
+    entry.title = "CashPilotClub (http://cashpilot:8080)"
+    entry.data = MappingProxyType(
+        {
+            CONF_URL: "http://cashpilot:8080",
+            CONF_API_KEY: "ro-token",
+            CONF_READ_ONLY: True,
+        }
+    )
+
+    mock_client = AsyncMock()
+    mock_coordinator = MagicMock()
+    mock_coordinator.async_config_entry_first_refresh = AsyncMock()
+
+    with patch(
+        "custom_components.cashpilot.async_get_clientsession",
+        return_value=MagicMock(),
+    ), patch(
+        "custom_components.cashpilot.CashPilotClient",
+        return_value=mock_client,
+    ), patch(
+        "custom_components.cashpilot.CashPilotCoordinator",
+        return_value=mock_coordinator,
+    ):
+        assert await async_setup_entry(hass, entry) is True
+
+    # Simulate reauth updating entry.data to admin before unload runs
+    entry.data = MappingProxyType(
+        {
+            CONF_URL: "http://cashpilot:8080",
+            CONF_API_KEY: "admin-token",
+            CONF_READ_ONLY: False,
+        }
+    )
+
+    assert await async_unload_entry(hass, entry) is True
+    hass.config_entries.async_unload_platforms.assert_awaited_once_with(
+        entry, READ_ONLY_PLATFORMS
+    )
+
+
+@pytest.mark.asyncio
+async def test_setup_entry_api_key_403_raises_auth_failed():
+    """A 403 (CashPilotPermissionError) at setup on an API-key entry triggers reauth."""
+    from homeassistant.exceptions import ConfigEntryAuthFailed
+
+    from custom_components.cashpilot.api import CashPilotPermissionError
+
+    hass = MagicMock()
+    hass.data = {}
+    hass.config_entries = MagicMock()
+    hass.config_entries.async_forward_entry_setups = AsyncMock()
+
+    entry = MagicMock()
+    entry.entry_id = "forbidden_key"
+    entry.title = "CashPilotClub (http://cashpilot:8080)"
+    entry.data = {
+        CONF_URL: "http://cashpilot:8080",
+        CONF_API_KEY: "fleet-or-revoked-key",
+        CONF_READ_ONLY: True,
+    }
+
+    mock_client = AsyncMock()
+    mock_client.async_get_earnings_summary.side_effect = CashPilotPermissionError(
+        "Insufficient permissions"
+    )
+
+    with patch(
+        "custom_components.cashpilot.async_get_clientsession",
+        return_value=MagicMock(),
+    ), patch(
+        "custom_components.cashpilot.CashPilotClient",
+        return_value=mock_client,
+    ):
+        with pytest.raises(ConfigEntryAuthFailed):
+            await async_setup_entry(hass, entry)
