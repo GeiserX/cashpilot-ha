@@ -133,8 +133,9 @@ class CashPilotClient:
         (app/main.py:4421 -> app/deps.py:117-118) and 4.0 Rust
         (rust/crates/preferences-api/src/lib.rs:22,42,94-106).
 
-        Fail-closed: returns False (admin) only on a direct 2xx response.
-        403 "Read-only token", any other status (401, 404, 3xx redirect, 5xx),
+        Fail-closed: returns False (admin) only on a direct 2xx response whose
+        JSON body is a dict containing "mode". 403 "Read-only token", any
+        other status (401, 404, 3xx redirect, 5xx), non-JSON/HTML 200 bodies,
         or any network/timeout error returns True (read-only).
         """
         url = f"{self._base_url}/api/mode"
@@ -150,7 +151,13 @@ class CashPilotClient:
                 allow_redirects=False,
             ) as resp:
                 if 200 <= resp.status < 300:
-                    return False
+                    try:
+                        body = await resp.json()
+                    except (aiohttp.ContentTypeError, ValueError):
+                        return True
+                    if isinstance(body, dict) and "mode" in body:
+                        return False
+                    return True
                 if resp.status == 403:
                     try:
                         body = await resp.json(content_type=None)

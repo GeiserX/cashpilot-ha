@@ -509,6 +509,7 @@ async def test_step_user_api_key_readonly_skips_login():
             mock_client = AsyncMock()
             mock_client.async_login = AsyncMock()
             mock_client.async_get_earnings_summary = AsyncMock(return_value={"total": 1})
+            mock_client.async_probe_read_only = AsyncMock(return_value=True)
             mock_client_cls.return_value = mock_client
 
             result = await flow.async_step_user(user_input=user_input)
@@ -519,6 +520,7 @@ async def test_step_user_api_key_readonly_skips_login():
         CONF_API_KEY: "ro-bearer-token",
         CONF_READ_ONLY: True,
     }
+    assert result["data"][CONF_READ_ONLY] is True
     mock_client.async_login.assert_not_awaited()
     mock_client.async_get_earnings_summary.assert_awaited_once()
 
@@ -697,6 +699,7 @@ async def test_step_reauth_confirm_api_key_success():
             mock_client = AsyncMock()
             mock_client.async_login = AsyncMock()
             mock_client.async_get_earnings_summary = AsyncMock(return_value={})
+            mock_client.async_probe_read_only = AsyncMock(return_value=True)
             mock_client_cls.return_value = mock_client
 
             result = await flow.async_step_reauth_confirm(
@@ -706,4 +709,91 @@ async def test_step_reauth_confirm_api_key_success():
     assert result["type"] == "abort"
     assert result["reason"] == "reauth_successful"
     mock_client.async_login.assert_not_awaited()
+    mock_client.async_probe_read_only.assert_awaited_once()
     flow.hass.config_entries.async_update_entry.assert_called_once()
+    updated = flow.hass.config_entries.async_update_entry.call_args.kwargs["data"]
+    assert updated[CONF_READ_ONLY] is True
+
+
+@pytest.mark.asyncio
+async def test_step_reauth_confirm_probe_forces_read_only_when_unchecked():
+    """Reauth with read-only unticked still stores read_only=True when GET /api/mode probe reports read-only."""
+    flow = CashPilotConfigFlow()
+    flow.context = {"entry_id": "test_entry"}
+
+    mock_entry = MagicMock()
+    mock_entry.data = {
+        CONF_URL: "http://cashpilot:8080",
+        CONF_API_KEY: "old-admin-key",
+        CONF_READ_ONLY: False,
+    }
+    mock_entry.entry_id = "test_entry"
+
+    flow.hass = MagicMock()
+    flow.hass.config_entries.async_get_entry.return_value = mock_entry
+    flow.hass.config_entries.async_reload = AsyncMock()
+
+    await flow.async_step_reauth(entry_data={})
+
+    with patch("custom_components.cashpilot.config_flow.aiohttp.ClientSession") as mock_session_cls:
+        mock_session = AsyncMock()
+        mock_session_cls.return_value.__aenter__ = AsyncMock(return_value=mock_session)
+        mock_session_cls.return_value.__aexit__ = AsyncMock(return_value=False)
+
+        with patch("custom_components.cashpilot.config_flow.CashPilotClient") as mock_client_cls:
+            mock_client = AsyncMock()
+            mock_client.async_get_earnings_summary = AsyncMock(return_value={})
+            mock_client.async_probe_read_only = AsyncMock(return_value=True)
+            mock_client_cls.return_value = mock_client
+
+            result = await flow.async_step_reauth_confirm(
+                user_input={CONF_API_KEY: "ro-key", CONF_READ_ONLY: False}
+            )
+
+    assert result["type"] == "abort"
+    assert result["reason"] == "reauth_successful"
+    mock_client.async_probe_read_only.assert_awaited_once()
+    updated = flow.hass.config_entries.async_update_entry.call_args.kwargs["data"]
+    assert updated[CONF_READ_ONLY] is True
+
+
+@pytest.mark.asyncio
+async def test_step_reauth_confirm_admin_when_unchecked_and_probe_is_admin():
+    """Reauth with read-only unticked stores read_only=False when GET /api/mode probe proves admin."""
+    flow = CashPilotConfigFlow()
+    flow.context = {"entry_id": "test_entry"}
+
+    mock_entry = MagicMock()
+    mock_entry.data = {
+        CONF_URL: "http://cashpilot:8080",
+        CONF_API_KEY: "old-ro-key",
+        CONF_READ_ONLY: True,
+    }
+    mock_entry.entry_id = "test_entry"
+
+    flow.hass = MagicMock()
+    flow.hass.config_entries.async_get_entry.return_value = mock_entry
+    flow.hass.config_entries.async_reload = AsyncMock()
+
+    await flow.async_step_reauth(entry_data={})
+
+    with patch("custom_components.cashpilot.config_flow.aiohttp.ClientSession") as mock_session_cls:
+        mock_session = AsyncMock()
+        mock_session_cls.return_value.__aenter__ = AsyncMock(return_value=mock_session)
+        mock_session_cls.return_value.__aexit__ = AsyncMock(return_value=False)
+
+        with patch("custom_components.cashpilot.config_flow.CashPilotClient") as mock_client_cls:
+            mock_client = AsyncMock()
+            mock_client.async_get_earnings_summary = AsyncMock(return_value={})
+            mock_client.async_probe_read_only = AsyncMock(return_value=False)
+            mock_client_cls.return_value = mock_client
+
+            result = await flow.async_step_reauth_confirm(
+                user_input={CONF_API_KEY: "admin-key", CONF_READ_ONLY: False}
+            )
+
+    assert result["type"] == "abort"
+    assert result["reason"] == "reauth_successful"
+    mock_client.async_probe_read_only.assert_awaited_once()
+    updated = flow.hass.config_entries.async_update_entry.call_args.kwargs["data"]
+    assert updated[CONF_READ_ONLY] is False

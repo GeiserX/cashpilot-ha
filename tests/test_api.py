@@ -456,3 +456,24 @@ async def test_probe_read_only_network_or_timeout_fails_closed():
         with aioresponses() as m:
             m.get(f"{BASE_URL}/api/mode", exception=aiohttp.ClientConnectionError("refused"))
             assert await client.async_probe_read_only() is True
+
+
+@pytest.mark.asyncio
+async def test_probe_read_only_200_html_or_missing_mode_fails_closed():
+    """200 with HTML (e.g. reverse proxy login page) or JSON missing 'mode' fails closed to read-only."""
+    async with aiohttp.ClientSession() as session:
+        client = CashPilotClient(session, BASE_URL, api_key="key")
+        with aioresponses() as m:
+            m.get(
+                f"{BASE_URL}/api/mode",
+                status=200,
+                body="<html><body>Sign in</body></html>",
+                content_type="text/html",
+            )
+            assert await client.async_probe_read_only() is True
+        with aioresponses() as m:
+            m.get(f"{BASE_URL}/api/mode", status=200, payload={"ok": True})
+            assert await client.async_probe_read_only() is True
+        with aioresponses() as m:
+            m.get(f"{BASE_URL}/api/mode", status=200, payload=["not", "a", "dict"])
+            assert await client.async_probe_read_only() is True
