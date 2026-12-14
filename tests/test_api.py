@@ -362,3 +362,32 @@ async def test_collect_earnings():
         with aioresponses() as m:
             m.post(f"{BASE_URL}/api/collect", payload={"ok": True})
             await client.async_collect_earnings()
+
+
+@pytest.mark.asyncio
+async def test_bearer_api_key_sends_authorization_header_and_skips_login():
+    """Bearer API key sends Authorization header and never calls /login (CAPTCHA-safe)."""
+    async with aiohttp.ClientSession() as session:
+        client = CashPilotClient(session, BASE_URL, api_key="ro-token-123")
+        with aioresponses() as m:
+            m.get(f"{BASE_URL}/api/earnings/summary", payload={"total": 99.0})
+            result = await client.async_get_earnings_summary()
+            assert result == {"total": 99.0}
+            req_key = ("GET", aiohttp.client.URL(f"{BASE_URL}/api/earnings/summary"))
+            calls = m.requests[req_key]
+            assert len(calls) == 1
+            assert calls[0].kwargs["headers"]["Authorization"] == "Bearer ro-token-123"
+
+
+@pytest.mark.asyncio
+async def test_bearer_api_key_401_raises_auth_error_without_form_login():
+    """401 with bearer API key raises CashPilotAuthError without attempting /login."""
+    async with aiohttp.ClientSession() as session:
+        client = CashPilotClient(session, BASE_URL, api_key="bad-token")
+        with aioresponses() as m:
+            m.get(f"{BASE_URL}/api/earnings/summary", status=401)
+            with pytest.raises(CashPilotAuthError):
+                await client.async_get_earnings_summary()
+            # Ensure /login was never requested
+            login_key = ("POST", aiohttp.client.URL(f"{BASE_URL}/login"))
+            assert login_key not in m.requests

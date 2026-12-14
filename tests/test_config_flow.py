@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import aiohttp
@@ -16,7 +17,11 @@ from custom_components.cashpilot.api import (
 )
 from custom_components.cashpilot.config_flow import CashPilotConfigFlow
 from custom_components.cashpilot.const import (
+    ADDON_REPO_URL,
+    ADDON_SLUG,
+    CONF_API_KEY,
     CONF_PASSWORD,
+    CONF_READ_ONLY,
     CONF_URL,
     CONF_USERNAME,
     DEFAULT_URL,
@@ -33,12 +38,21 @@ def test_domain_constant():
     assert DOMAIN == "cashpilot"
 
 
-def test_default_url():
-    assert DEFAULT_URL == "http://localhost:8080"
+def test_default_url_matches_supervisor_algorithm():
+    """DEFAULT_URL matches HA Supervisor's add-on hostname derivation."""
+    # home-assistant/supervisor:
+    # - supervisor/store/validate.py: validate_repository (strip)
+    # - supervisor/store/utils.py: get_hash_from_repository (sha1(name.lower())[:8])
+    # - supervisor/apps/model.py: AppModel.hostname (slug.replace("_", "-"))
+    repo_hash = hashlib.sha1(ADDON_REPO_URL.strip().lower().encode()).hexdigest()[:8]
+    hostname = f"{repo_hash}_{ADDON_SLUG}".replace("_", "-")
+    assert DEFAULT_URL == f"http://{hostname}:8080"
 
 
 def test_conf_keys():
     assert CONF_URL == "url"
+    assert CONF_API_KEY == "api_key"
+    assert CONF_READ_ONLY == "read_only"
     assert CONF_USERNAME == "username"
     assert CONF_PASSWORD == "password"
 
@@ -467,3 +481,119 @@ async def test_step_reauth_confirm_no_input_shows_form():
     assert result["type"] == "form"
     assert result["step_id"] == "reauth_confirm"
     assert result["errors"] == {}
+
+
+# ---------------------------------------------------------------------------
+# Bearer API key config flow (CAPTCHA-safe, default path)
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_step_user_api_key_readonly_skips_login():
+    """Read-only API key validates via summary without calling /login."""
+    flow = CashPilotConfigFlow()
+    user_input = {
+        CONF_URL: "http://cashpilot:8080/",
+        CONF_API_KEY: "ro-bearer-token",
+        CONF_READ_ONLY: True,
+    }
+
+    with patch("custom_components.cashpilot.config_flow.aiohttp.ClientSession") as mock_session_cls:
+        mock_session = AsyncMock()
+        mock_session_cls.return_value.__aenter__ = AsyncMock(return_value=mock_session)
+        mock_session_cls.return_value.__aexit__ = AsyncMock(return_value=False)
+
+        with patch("custom_components.cashpilot.config_flow.CashPilotClient") as mock_client_cls:
+            mock_client = AsyncMock()
+            mock_client.async_login = AsyncMock()
+            mock_client.async_get_earnings_summary = AsyncMock(return_value={"total": 1})
+            mock_client_cls.return_value = mock_client
+
+            result = await flow.async_step_user(user_input=user_input)
+
+    assert result["type"] == "create_entry"
+    assert result["data"] == {
+        CONF_URL: "http://cashpilot:8080",
+        CONF_API_KEY: "ro-bearer-token",
+        CONF_READ_ONLY: True,
+    }
+    mock_client.async_login.assert_not_awaited()
+    mock_client.async_get_earnings_summary.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_step_user_api_key_admin_sets_read_only_false():
+    """Admin API key sets read_only=False."""
+    flow = CashPilotConfigFlow()
+    user_input = {
+        CONF_URL: "http://cashpilot:8080",
+        CONF_API_KEY: "admin-bearer-token",
+        CONF_READ_ONLY: False,
+    }
+
+    with patch("custom_components.cashpilot.config_flow.aiohttp.ClientSession") as mock_session_cls:
+        mock_session = AsyncMock()
+        mock_session_cls.return_value.__aenter__ = AsyncMock(return_value=mock_session)
+        mock_session_cls.return_value.__aexit__ = AsyncMock(return_value=False)
+
+        with patch("custom_components.cashpilot.config_flow.CashPilotClient") as mock_client_cls:
+            mock_client = AsyncMock()
+            mock_client.async_get_earnings_summary = AsyncMock(return_value={"total": 1})
+            mock_client_cls.return_value = mock_client
+
+            result = await flow.async_step_user(user_input=user_input)
+
+    assert result["type"] == "create_entry"
+    assert result["data"][CONF_READ_ONLY] is False
+
+
+@pytest.mark.asyncio
+async def test_step_user_missing_credentials_refuses():
+    """Providing neither API key nor username+password refuses with invalid_auth."""
+    flow = CashPilotConfigFlow()
+    result = await flow.async_step_user(
+        user_input={CONF_URL: "http://cashpilot:8080", CONF_API_KEY: "", CONF_USERNAME: "", CONF_PASSWORD: ""}
+    )
+    assert result["type"] == "form"
+    assert result["errors"]["base"] == "invalid_auth"
+
+
+@pytest.mark.asyncio
+async def test_step_reauth_confirm_api_key_success():
+    """Reauth for an API-key entry validates and updates api_key without /login."""
+    flow = CashPilotConfigFlow()
+    flow.context = {"entry_id": "test_entry"}
+
+    mock_entry = MagicMock()
+    mock_entry.data = {
+        CONF_URL: "http://cashpilot:8080",
+        CONF_API_KEY: "old-key",
+        CONF_READ_ONLY: True,
+    }
+    mock_entry.entry_id = "test_entry"
+
+    flow.hass = MagicMock()
+    flow.hass.config_entries.async_get_entry.return_value = mock_entry
+    flow.hass.config_entries.async_reload = AsyncMock()
+
+    await flow.async_step_reauth(entry_data={})
+
+    with patch("custom_components.cashpilot.config_flow.aiohttp.ClientSession") as mock_session_cls:
+        mock_session = AsyncMock()
+        mock_session_cls.return_value.__aenter__ = AsyncMock(return_value=mock_session)
+        mock_session_cls.return_value.__aexit__ = AsyncMock(return_value=False)
+
+        with patch("custom_components.cashpilot.config_flow.CashPilotClient") as mock_client_cls:
+            mock_client = AsyncMock()
+            mock_client.async_login = AsyncMock()
+            mock_client.async_get_earnings_summary = AsyncMock(return_value={})
+            mock_client_cls.return_value = mock_client
+
+            result = await flow.async_step_reauth_confirm(
+                user_input={CONF_API_KEY: "new-key", CONF_READ_ONLY: True}
+            )
+
+    assert result["type"] == "abort"
+    assert result["reason"] == "reauth_successful"
+    mock_client.async_login.assert_not_awaited()
+    flow.hass.config_entries.async_update_entry.assert_called_once()

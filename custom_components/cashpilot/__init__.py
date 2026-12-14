@@ -11,10 +11,22 @@ from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import CashPilotAuthError, CashPilotClient, CashPilotError
-from .const import CONF_PASSWORD, CONF_URL, CONF_USERNAME, DOMAIN
+from .const import (
+    CONF_API_KEY,
+    CONF_PASSWORD,
+    CONF_READ_ONLY,
+    CONF_URL,
+    CONF_USERNAME,
+    DOMAIN,
+)
 from .coordinator import CashPilotCoordinator
 
 _LOGGER = logging.getLogger(__name__)
+
+READ_ONLY_PLATFORMS: list[Platform] = [
+    Platform.BINARY_SENSOR,
+    Platform.SENSOR,
+]
 
 PLATFORMS: list[Platform] = [
     Platform.BINARY_SENSOR,
@@ -22,6 +34,16 @@ PLATFORMS: list[Platform] = [
     Platform.SENSOR,
     Platform.SWITCH,
 ]
+
+
+def _entry_platforms(entry: ConfigEntry) -> list[Platform]:
+    """Return the platforms to register for a config entry."""
+    api_key = entry.data.get(CONF_API_KEY) if isinstance(entry.data, dict) else None
+    if isinstance(api_key, str) and api_key:
+        # Default to read-only when CONF_READ_ONLY is omitted on an API-key entry.
+        if entry.data.get(CONF_READ_ONLY, True):
+            return READ_ONLY_PLATFORMS
+    return PLATFORMS
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
@@ -33,17 +55,28 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.config_entries.async_update_entry(entry, title=f"CashPilotClub ({url})")
 
     session = async_get_clientsession(hass)
-    client = CashPilotClient(
-        session=session,
-        base_url=entry.data[CONF_URL],
-        username=entry.data[CONF_USERNAME],
-        password=entry.data[CONF_PASSWORD],
-    )
+    api_key = entry.data.get(CONF_API_KEY, "")
+    if api_key:
+        client = CashPilotClient(
+            session=session,
+            base_url=url,
+            api_key=api_key,
+        )
+    else:
+        client = CashPilotClient(
+            session=session,
+            base_url=url,
+            username=entry.data[CONF_USERNAME],
+            password=entry.data[CONF_PASSWORD],
+        )
 
-    # Authenticate before first data fetch. A rejected login starts the
+    # Authenticate before first data fetch. A rejected credential starts the
     # reauth flow; anything else (unreachable, server error) is retried.
     try:
-        await client.async_login()
+        if api_key:
+            await client.async_get_earnings_summary()
+        else:
+            await client.async_login()
     except CashPilotAuthError as err:
         raise ConfigEntryAuthFailed(str(err)) from err
     except (CashPilotError, TimeoutError) as err:
@@ -55,7 +88,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.data.setdefault(DOMAIN, {})
     hass.data[DOMAIN][entry.entry_id] = coordinator
 
-    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    await hass.config_entries.async_forward_entry_setups(entry, _entry_platforms(entry))
     return True
 
 
@@ -64,7 +97,7 @@ async def async_unload_entry(
 ) -> bool:
     """Unload a CashPilot config entry."""
     unload_ok = await hass.config_entries.async_unload_platforms(
-        entry, PLATFORMS
+        entry, _entry_platforms(entry)
     )
     if unload_ok:
         hass.data[DOMAIN].pop(entry.entry_id)

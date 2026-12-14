@@ -3,7 +3,7 @@
 ## Prerequisites
 
 - A running [CashPilotClub](https://github.com/GeiserX/CashPilot) server reachable from Home Assistant
-- CashPilotClub login credentials (username and password)
+- A CashPilotClub API key (`CASHPILOT_READONLY_API_KEY` for sensors only, or `CASHPILOT_ADMIN_API_KEY` for full control; works even when CAPTCHA is enabled) — or legacy login credentials
 - Home Assistant 2024.1.0 or later
 
 ## HACS (recommended)
@@ -26,8 +26,8 @@ CashPilotClub is in the HACS default store, so there is no custom repository to 
 
 1. Go to **Settings > Devices & Services > Add Integration**
 2. Search for **CashPilotClub** (**CashPilot** up to version 1.1.3)
-3. Enter the URL of your CashPilotClub server (e.g., `http://cashpilot:8080`)
-4. Enter your CashPilotClub username and password
+3. Enter the URL of your CashPilotClub server (defaults to the Home Assistant add-on address `http://3d49c7be-cashpilotclub:8080`)
+4. Enter your `CASHPILOT_READONLY_API_KEY` (leave **Read-only key** checked for sensors only), or `CASHPILOT_ADMIN_API_KEY` (uncheck **Read-only key** for buttons and switches)
 5. Click **Submit**
 
 ## Polling interval

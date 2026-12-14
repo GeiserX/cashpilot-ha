@@ -3,22 +3,28 @@
     "step": {
       "user": {
         "title": "Connect to CashPilotClub",
-        "description": "Enter the URL, username, and password for your CashPilotClub server.",
+        "description": "Enter the URL and an API key (recommended; works with CAPTCHA enabled), or leave API key blank and enter your username and password.",
         "data": {
           "url": "URL",
-          "username": "Username",
-          "password": "Password"
+          "api_key": "API key",
+          "read_only": "Read-only key (sensors only)",
+          "username": "Username (legacy login)",
+          "password": "Password (legacy login)"
         },
         "data_description": {
-          "url": "The base URL of your CashPilotClub server (e.g., http://cashpilot:8080).",
-          "username": "Your CashPilotClub login username.",
-          "password": "Your CashPilotClub login password."
+          "url": "The base URL of your CashPilotClub server (defaults to the Home Assistant add-on address).",
+          "api_key": "CASHPILOT_READONLY_API_KEY (recommended) or CASHPILOT_ADMIN_API_KEY.",
+          "read_only": "Keep enabled for CASHPILOT_READONLY_API_KEY so only sensor entities are registered. Uncheck for CASHPILOT_ADMIN_API_KEY.",
+          "username": "Your CashPilotClub login username (only used when API key is empty).",
+          "password": "Your CashPilotClub login password (only used when API key is empty)."
         }
       },
       "reauth_confirm": {
         "title": "Re-authenticate with CashPilotClub",
-        "description": "Your session has expired or credentials have changed. Please enter your updated credentials.",
+        "description": "Your credentials expired or changed. Enter your updated API key or login credentials.",
         "data": {
+          "api_key": "API key",
+          "read_only": "Read-only key (sensors only)",
           "username": "Username",
           "password": "Password"
         }

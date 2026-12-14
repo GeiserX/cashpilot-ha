@@ -33,15 +33,23 @@ class CashPilotClient:
         self,
         session: aiohttp.ClientSession,
         base_url: str,
-        username: str,
-        password: str,
+        username: str = "",
+        password: str = "",
+        *,
+        api_key: str = "",
     ) -> None:
         """Initialize the client."""
         self._session = session
         self._base_url = base_url.rstrip("/")
         self._username = username
         self._password = password
+        self._api_key = api_key
         self._cookies: dict[str, str] = {}
+
+    @property
+    def uses_api_key(self) -> bool:
+        """Return True when authenticating with a bearer API key."""
+        return bool(self._api_key)
 
     async def async_login(self) -> None:
         """Authenticate with CashPilot and store the session cookie."""
@@ -86,17 +94,22 @@ class CashPilotClient:
     ) -> Any:
         """Make an authenticated request, re-logging in on session expiry."""
         url = f"{self._base_url}{path}"
+        headers: dict[str, str] | None = (
+            {"Authorization": f"Bearer {self._api_key}"} if self._api_key else None
+        )
+        cookies = None if self._api_key else self._cookies
         try:
             async with self._session.request(
                 method,
                 url,
-                cookies=self._cookies,
+                headers=headers,
+                cookies=cookies,
             ) as resp:
                 if resp.status == 403:
                     raise CashPilotPermissionError(
                         "Insufficient permissions"
                     )
-                if resp.status == 401 and retry_auth:
+                if resp.status == 401 and retry_auth and not self._api_key:
                     _LOGGER.debug("Session expired, re-authenticating")
                     await self.async_login()
                     return await self._request(
