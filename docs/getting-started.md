@@ -26,7 +26,7 @@ CashPilotClub is in the HACS default store, so there is no custom repository to 
 
 1. Go to **Settings > Devices & Services > Add Integration**
 2. Search for **CashPilotClub** (**CashPilot** up to version 1.1.3)
-3. Enter the URL of your CashPilotClub server (defaults to the Home Assistant add-on address `http://3d49c7be-cashpilotclub:8080`)
+3. Enter the URL of your CashPilotClub server (defaults to the Home Assistant add-on address `http://3d49c7be-cashpilotclub:8080`; users running the dashboard-only add-on should enter `http://3d49c7be-cashpilotclub-dashboard:8080` by hand)
 4. Enter your `CASHPILOT_READONLY_API_KEY` (leave **Read-only key** checked for sensors only), or `CASHPILOT_ADMIN_API_KEY` (uncheck **Read-only key** for buttons and switches)
 5. Click **Submit**
 

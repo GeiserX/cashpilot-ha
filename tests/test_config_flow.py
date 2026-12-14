@@ -46,7 +46,9 @@ def test_default_url_matches_supervisor_algorithm():
     # - supervisor/apps/model.py: AppModel.hostname (slug.replace("_", "-"))
     repo_hash = hashlib.sha1(ADDON_REPO_URL.strip().lower().encode()).hexdigest()[:8]
     hostname = f"{repo_hash}_{ADDON_SLUG}".replace("_", "-")
+    assert hostname == "3d49c7be-cashpilotclub"
     assert DEFAULT_URL == f"http://{hostname}:8080"
+    assert DEFAULT_URL == "http://3d49c7be-cashpilotclub:8080"
 
 
 def test_conf_keys():
@@ -539,12 +541,120 @@ async def test_step_user_api_key_admin_sets_read_only_false():
         with patch("custom_components.cashpilot.config_flow.CashPilotClient") as mock_client_cls:
             mock_client = AsyncMock()
             mock_client.async_get_earnings_summary = AsyncMock(return_value={"total": 1})
+            mock_client.async_probe_read_only = AsyncMock(return_value=False)
             mock_client_cls.return_value = mock_client
 
             result = await flow.async_step_user(user_input=user_input)
 
     assert result["type"] == "create_entry"
     assert result["data"][CONF_READ_ONLY] is False
+    mock_client.async_probe_read_only.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_step_user_api_key_probe_forces_read_only_even_when_unchecked():
+    """If the user unchecks read-only but GET /api/mode probe reports read-only, store read_only=True."""
+    flow = CashPilotConfigFlow()
+    user_input = {
+        CONF_URL: "http://cashpilot:8080",
+        CONF_API_KEY: "ro-token-disguised-as-admin",
+        CONF_READ_ONLY: False,
+    }
+
+    with patch("custom_components.cashpilot.config_flow.aiohttp.ClientSession") as mock_session_cls:
+        mock_session = AsyncMock()
+        mock_session_cls.return_value.__aenter__ = AsyncMock(return_value=mock_session)
+        mock_session_cls.return_value.__aexit__ = AsyncMock(return_value=False)
+
+        with patch("custom_components.cashpilot.config_flow.CashPilotClient") as mock_client_cls:
+            mock_client = AsyncMock()
+            mock_client.async_get_earnings_summary = AsyncMock(return_value={"total": 1})
+            mock_client.async_probe_read_only = AsyncMock(return_value=True)
+            mock_client_cls.return_value = mock_client
+
+            result = await flow.async_step_user(user_input=user_input)
+
+    assert result["type"] == "create_entry"
+    assert result["data"][CONF_READ_ONLY] is True
+    mock_client.async_probe_read_only.assert_awaited_once()
+
+
+def test_step_user_schema_defaults_read_only_true():
+    """The user form schema defaults CONF_READ_ONLY to True (fail-closed)."""
+    from custom_components.cashpilot.config_flow import STEP_USER_DATA_SCHEMA
+
+    parsed = STEP_USER_DATA_SCHEMA({CONF_URL: "http://cashpilot:8080"})
+    assert parsed[CONF_READ_ONLY] is True
+
+
+@pytest.mark.asyncio
+async def test_step_user_omitted_read_only_defaults_true_and_strips_api_key():
+    """Omitting CONF_READ_ONLY in user_input defaults to True, and API key whitespace is stripped."""
+    flow = CashPilotConfigFlow()
+    user_input = {
+        CONF_URL: "http://cashpilot:8080",
+        CONF_API_KEY: "  trimmed-key  ",
+    }
+
+    with patch("custom_components.cashpilot.config_flow.aiohttp.ClientSession") as mock_session_cls:
+        mock_session = AsyncMock()
+        mock_session_cls.return_value.__aenter__ = AsyncMock(return_value=mock_session)
+        mock_session_cls.return_value.__aexit__ = AsyncMock(return_value=False)
+
+        with patch("custom_components.cashpilot.config_flow.CashPilotClient") as mock_client_cls:
+            mock_client = AsyncMock()
+            mock_client.async_get_earnings_summary = AsyncMock(return_value={"total": 1})
+            mock_client.async_probe_read_only = AsyncMock(return_value=False)
+            mock_client_cls.return_value = mock_client
+
+            result = await flow.async_step_user(user_input=user_input)
+
+    assert result["type"] == "create_entry"
+    assert result["data"][CONF_API_KEY] == "trimmed-key"
+    assert result["data"][CONF_READ_ONLY] is True
+    mock_client_cls.assert_called_once_with(mock_session, "http://cashpilot:8080", api_key="trimmed-key")
+
+
+@pytest.mark.asyncio
+async def test_step_reauth_omitted_read_only_defaults_true_and_strips_api_key():
+    """Reauth without CONF_READ_ONLY in entry or input fails closed to True and strips api_key."""
+    flow = CashPilotConfigFlow()
+    flow.context = {"entry_id": "test_entry"}
+
+    mock_entry = MagicMock()
+    mock_entry.data = {
+        CONF_URL: "http://cashpilot:8080",
+        CONF_API_KEY: "old-key",
+    }
+    mock_entry.entry_id = "test_entry"
+
+    flow.hass = MagicMock()
+    flow.hass.config_entries.async_get_entry.return_value = mock_entry
+    flow.hass.config_entries.async_reload = AsyncMock()
+
+    await flow.async_step_reauth(entry_data={})
+
+    with patch("custom_components.cashpilot.config_flow.aiohttp.ClientSession") as mock_session_cls:
+        mock_session = AsyncMock()
+        mock_session_cls.return_value.__aenter__ = AsyncMock(return_value=mock_session)
+        mock_session_cls.return_value.__aexit__ = AsyncMock(return_value=False)
+
+        with patch("custom_components.cashpilot.config_flow.CashPilotClient") as mock_client_cls:
+            mock_client = AsyncMock()
+            mock_client.async_get_earnings_summary = AsyncMock(return_value={})
+            mock_client.async_probe_read_only = AsyncMock(return_value=False)
+            mock_client_cls.return_value = mock_client
+
+            result = await flow.async_step_reauth_confirm(
+                user_input={CONF_API_KEY: "  new-trimmed-key  "}
+            )
+
+    assert result["type"] == "abort"
+    assert result["reason"] == "reauth_successful"
+    mock_client_cls.assert_called_once_with(mock_session, "http://cashpilot:8080", api_key="new-trimmed-key")
+    updated = flow.hass.config_entries.async_update_entry.call_args.kwargs["data"]
+    assert updated[CONF_API_KEY] == "new-trimmed-key"
+    assert updated[CONF_READ_ONLY] is True
 
 
 @pytest.mark.asyncio

@@ -72,6 +72,8 @@ class CashPilotConfigFlow(ConfigFlow, domain=DOMAIN):
                         if api_key:
                             client = CashPilotClient(session, url, api_key=api_key)
                             await client.async_get_earnings_summary()
+                            probed_read_only = await client.async_probe_read_only()
+                            read_only = read_only or probed_read_only
                         else:
                             client = CashPilotClient(session, url, username, password)
                             await client.async_login()
@@ -146,6 +148,8 @@ class CashPilotConfigFlow(ConfigFlow, domain=DOMAIN):
                         if api_key:
                             client = CashPilotClient(session, url, api_key=api_key)
                             await client.async_get_earnings_summary()
+                            probed_read_only = await client.async_probe_read_only()
+                            read_only = read_only or probed_read_only
                         else:
                             client = CashPilotClient(session, url, username, password)
                             await client.async_login()

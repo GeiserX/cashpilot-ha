@@ -126,6 +126,42 @@ class CashPilotClient:
 
     # ---- Read endpoints ----
 
+    async def async_probe_read_only(self) -> bool:
+        """Probe whether the bearer API key is read-only using GET /api/mode.
+
+        GET /api/mode is side-effect-free and admin-only in both 3.x
+        (app/main.py:4421 -> app/deps.py:117-118) and 4.0 Rust
+        (rust/crates/preferences-api/src/lib.rs:22,42,94-106).
+
+        Fail-closed: returns False (admin) only on a direct 2xx response.
+        403 "Read-only token", any other status (401, 404, 3xx redirect, 5xx),
+        or any network/timeout error returns True (read-only).
+        """
+        url = f"{self._base_url}/api/mode"
+        headers: dict[str, str] | None = (
+            {"Authorization": f"Bearer {self._api_key}"} if self._api_key else None
+        )
+        cookies = None if self._api_key else self._cookies
+        try:
+            async with self._session.get(
+                url,
+                headers=headers,
+                cookies=cookies,
+                allow_redirects=False,
+            ) as resp:
+                if 200 <= resp.status < 300:
+                    return False
+                if resp.status == 403:
+                    try:
+                        body = await resp.json(content_type=None)
+                    except (aiohttp.ContentTypeError, ValueError):
+                        body = None
+                    if isinstance(body, dict) and body.get("detail") == "Read-only token":
+                        return True
+                return True
+        except (aiohttp.ClientError, TimeoutError):
+            return True
+
     async def async_get_earnings_summary(self) -> dict[str, Any]:
         """Fetch the earnings summary."""
         return await self._request("GET", "/api/earnings/summary")

@@ -391,3 +391,68 @@ async def test_bearer_api_key_401_raises_auth_error_without_form_login():
             # Ensure /login was never requested
             login_key = ("POST", aiohttp.client.URL(f"{BASE_URL}/login"))
             assert login_key not in m.requests
+
+
+# ---------------------------------------------------------------------------
+# async_probe_read_only (GET /api/mode)
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_probe_read_only_2xx_is_admin():
+    """GET /api/mode returning 2xx proves the key has admin access."""
+    async with aiohttp.ClientSession() as session:
+        client = CashPilotClient(session, BASE_URL, api_key="admin-key")
+        with aioresponses() as m:
+            m.get(f"{BASE_URL}/api/mode", status=200, payload={"docker": False, "mode": "ui"})
+            assert await client.async_probe_read_only() is False
+            req_key = ("GET", aiohttp.client.URL(f"{BASE_URL}/api/mode"))
+            assert len(m.requests[req_key]) == 1
+            assert m.requests[req_key][0].kwargs["headers"]["Authorization"] == "Bearer admin-key"
+            assert m.requests[req_key][0].kwargs.get("allow_redirects") is False
+
+
+@pytest.mark.asyncio
+async def test_probe_read_only_403_read_only_token_is_read_only():
+    """GET /api/mode returning 403 'Read-only token' identifies a read-only key."""
+    async with aiohttp.ClientSession() as session:
+        client = CashPilotClient(session, BASE_URL, api_key="ro-key")
+        with aioresponses() as m:
+            m.get(f"{BASE_URL}/api/mode", status=403, payload={"detail": "Read-only token"})
+            assert await client.async_probe_read_only() is True
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("status", "payload"),
+    [
+        (401, {"detail": "Not authenticated"}),
+        (403, {"detail": "The fleet key only enrolls workers"}),
+        (404, {"detail": "Not Found"}),
+        (302, None),
+        (500, {"detail": "Internal Server Error"}),
+    ],
+)
+async def test_probe_read_only_ambiguous_or_error_status_fails_closed(status, payload):
+    """Any non-2xx outcome (401, 404, 3xx redirect, 5xx, other 403) fails closed to read-only."""
+    async with aiohttp.ClientSession() as session:
+        client = CashPilotClient(session, BASE_URL, api_key="mystery-key")
+        with aioresponses() as m:
+            kwargs = {"status": status}
+            if payload is not None:
+                kwargs["payload"] = payload
+            m.get(f"{BASE_URL}/api/mode", **kwargs)
+            assert await client.async_probe_read_only() is True
+
+
+@pytest.mark.asyncio
+async def test_probe_read_only_network_or_timeout_fails_closed():
+    """Network error or timeout on GET /api/mode fails closed to read-only."""
+    async with aiohttp.ClientSession() as session:
+        client = CashPilotClient(session, BASE_URL, api_key="key")
+        with aioresponses() as m:
+            m.get(f"{BASE_URL}/api/mode", exception=TimeoutError("timed out"))
+            assert await client.async_probe_read_only() is True
+        with aioresponses() as m:
+            m.get(f"{BASE_URL}/api/mode", exception=aiohttp.ClientConnectionError("refused"))
+            assert await client.async_probe_read_only() is True
