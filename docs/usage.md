@@ -12,7 +12,9 @@
 
 When the dashboard reports no readings yet, the three earnings sensors show unknown. A measured zero still shows as zero.
 
-## Fleet sensors (only if fleet mode is configured)
+## Fleet sensors
+
+Home Assistant adds both sensors if the server returns a nonempty fleet summary during setup. They can appear even if you haven't added any workers. Counts can be zero, and the server may count itself as one online worker.
 
 | Entity | Type | Description |
 |--------|------|-------------|
