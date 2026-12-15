@@ -85,6 +85,45 @@ async def test_step_user_no_input_shows_form():
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("error", "expected"),
+    [
+        (CashPilotAuthError(), "invalid_api_key"),
+        (CashPilotConnectionError(), "cannot_connect"),
+    ],
+    ids=["invalid_api_key", "cannot_connect"],
+)
+async def test_step_user_keeps_input_on_error(error, expected):
+    """Retries keep the submitted values without changing another flow's form."""
+    user_input = {
+        CONF_URL: "http://cashpilot:8081/",
+        CONF_API_KEY: "test-key",
+        CONF_READ_ONLY: False,
+    }
+    with patch.object(CashPilotClient, "async_get_earnings_summary", side_effect=error):
+        result = await CashPilotConfigFlow().async_step_user(user_input)
+
+    assert result["errors"] == {"base": expected}
+    suggestions = {
+        marker.schema: marker.description["suggested_value"]
+        for marker in result["data_schema"].schema
+        if marker.description
+    }
+    assert suggestions == user_input
+
+    fresh = await CashPilotConfigFlow().async_step_user()
+    assert all(not marker.description for marker in fresh["data_schema"].schema)
+
+
+@pytest.mark.asyncio
+async def test_step_user_masks_api_key():
+    """The API key uses a password input even on the initial form."""
+    result = await CashPilotConfigFlow().async_step_user()
+    selector = result["data_schema"].schema[CONF_API_KEY]
+    assert selector.config["type"] == "password"
+
+
+@pytest.mark.asyncio
 async def test_step_user_success():
     """Successful validation creates an entry."""
     flow = CashPilotConfigFlow()

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sys
+from copy import copy
 from types import ModuleType
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, PropertyMock, patch
@@ -10,6 +11,7 @@ from unittest.mock import AsyncMock, MagicMock, PropertyMock, patch
 import inspect
 
 import aioresponses.core
+import voluptuous as vol
 from aiohttp import ClientResponse
 
 
@@ -90,11 +92,35 @@ class _FakeConfigFlow:
     def async_create_entry(self, *, title, data):
         return {"type": "create_entry", "title": title, "data": data}
 
+    def add_suggested_values_to_schema(self, data_schema, suggested_values):
+        fields = {}
+        for marker, validator in data_schema.schema.items():
+            if suggested_values and marker in suggested_values:
+                marker = copy(marker)
+                marker.description = {"suggested_value": suggested_values[marker.schema]}
+            fields[marker] = validator
+        return vol.Schema(fields)
+
     def async_show_form(self, *, step_id, data_schema, errors=None):
-        return {"type": "form", "step_id": step_id, "errors": errors or {}}
+        return {
+            "type": "form",
+            "step_id": step_id,
+            "data_schema": data_schema,
+            "errors": errors or {},
+        }
 
     def async_abort(self, *, reason):
         return {"type": "abort", "reason": reason}
+
+
+class _FakeTextSelector:
+    """Expose the field configuration and validate a single string."""
+
+    def __init__(self, config):
+        self.config = config
+
+    def __call__(self, value):
+        return vol.Schema(str)(value)
 
 
 class _FakeDeviceInfo(dict):
@@ -167,6 +193,12 @@ def _make_ha_mocks():
     mods["homeassistant.helpers"] = MagicMock()
     mods["homeassistant.helpers.aiohttp_client"] = MagicMock()
     mods["homeassistant.helpers.entity_platform"] = MagicMock()
+
+    selector_mod = ModuleType("homeassistant.helpers.selector")
+    selector_mod.TextSelector = _FakeTextSelector
+    selector_mod.TextSelectorConfig = dict
+    selector_mod.TextSelectorType = MagicMock(PASSWORD="password")
+    mods["homeassistant.helpers.selector"] = selector_mod
 
     # device_registry with real DeviceInfo
     device_registry_mod = ModuleType("homeassistant.helpers.device_registry")
