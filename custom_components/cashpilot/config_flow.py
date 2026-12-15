@@ -201,7 +201,9 @@ class CashPilotConfigFlow(ConfigFlow, domain=DOMAIN):
         if uses_api_key:
             schema = vol.Schema(
                 {
-                    vol.Required(CONF_API_KEY): str,
+                    vol.Required(CONF_API_KEY): TextSelector(
+                        TextSelectorConfig(type=TextSelectorType.PASSWORD)
+                    ),
                     vol.Optional(
                         CONF_READ_ONLY,
                         default=bool(self._reauth_entry.data.get(CONF_READ_ONLY, True)),
@@ -211,12 +213,17 @@ class CashPilotConfigFlow(ConfigFlow, domain=DOMAIN):
         else:
             schema = vol.Schema(
                 {
-                    vol.Optional(CONF_API_KEY, default=""): str,
+                    vol.Optional(CONF_API_KEY, default=""): TextSelector(
+                        TextSelectorConfig(type=TextSelectorType.PASSWORD)
+                    ),
                     vol.Optional(CONF_READ_ONLY, default=True): bool,
                     vol.Optional(CONF_USERNAME, default=""): str,
                     vol.Optional(CONF_PASSWORD, default=""): str,
                 }
             )
+
+        if user_input is not None:
+            schema = self.add_suggested_values_to_schema(schema, user_input)
 
         return self.async_show_form(
             step_id="reauth_confirm",

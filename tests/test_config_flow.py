@@ -919,3 +919,27 @@ def test_strings_and_translations_define_invalid_api_key():
         data = json.loads((base / rel).read_text(encoding="utf-8"))
         msg = data["config"]["error"]["invalid_api_key"]
         assert "API key" in msg
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "entry_data",
+    [
+        {CONF_URL: "http://cashpilot:8080", CONF_API_KEY: "old-key", CONF_READ_ONLY: True},
+        {CONF_URL: "http://cashpilot:8080", CONF_USERNAME: "admin", CONF_PASSWORD: "old"},
+    ],
+    ids=["api_key_entry", "legacy_entry"],
+)
+async def test_step_reauth_confirm_masks_api_key(entry_data):
+    """The re-authenticate form masks the API key, like the setup form."""
+    flow = CashPilotConfigFlow()
+    flow.context = {"entry_id": "test_entry"}
+    mock_entry = MagicMock()
+    mock_entry.data = entry_data
+    mock_entry.entry_id = "test_entry"
+    flow.hass = MagicMock()
+    flow.hass.config_entries.async_get_entry.return_value = mock_entry
+
+    result = await flow.async_step_reauth(entry_data={})
+    selector = result["data_schema"].schema[CONF_API_KEY]
+    assert selector.config["type"] == "password"
