@@ -15,7 +15,7 @@ A Home Assistant custom integration that monitors your [CashPilotClub](https://g
 CashPilot is now CashPilotClub. Only the name changed: the integration domain stays `cashpilot`, and your entities and automations keep their ids.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/GeiserX/cashpilot-ha/main/docs/images/device-page.png" alt="The CashPilotClub device page in Home Assistant: total, today and month earnings, active services, fleet workers and a Collect earnings button" width="700"/>
+  <img src="https://raw.githubusercontent.com/GeiserX/cashpilot-ha/main/docs/images/device-page.png" alt="The CashPilotClub device page in Home Assistant: total, today and month earnings, active services and fleet workers. The Collect earnings button shows only with an admin key." width="700"/>
 </p>
 
 ## Features

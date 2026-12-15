@@ -8,9 +8,13 @@
 | `sensor.cashpilot_today_earnings` | Sensor | Earnings for today (USD) |
 | `sensor.cashpilot_month_earnings` | Sensor | Earnings for the current month (USD) |
 | `sensor.cashpilot_active_services` | Sensor | Number of active services |
-| `button.cashpilot_collect_earnings` | Button | Trigger manual earnings collection |
+| `button.cashpilot_collect_earnings` | Button | Trigger manual earnings collection. Only with an admin key: a read-only key adds no button. |
 
 When the dashboard reports no readings yet, the three earnings sensors show unknown. A measured zero still shows as zero.
+
+### Put the figures on your dashboard
+
+Home Assistant does not add these sensors to your Overview by itself. To add them all at once, open **Settings > Devices & services > CashPilotClub**, open the **CashPilotClub** device, select **Add to…**, then **Add to a dashboard**. Tiles cut long names short, so an entities card is easier to read.
 
 ## Fleet sensors
 
