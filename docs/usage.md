@@ -8,7 +8,7 @@
 | `sensor.cashpilot_today_earnings` | Sensor | Earnings for today (USD) |
 | `sensor.cashpilot_month_earnings` | Sensor | Earnings for the current month (USD) |
 | `sensor.cashpilot_active_services` | Sensor | Number of active services |
-| `button.cashpilot_collect_earnings` | Button | Trigger manual earnings collection. Only with an admin key: a read-only key adds no button. |
+| `button.cashpilot_collect_earnings` | Button | Trigger manual earnings collection. Only on entries with write access: read-only entries have no button. |
 
 When the dashboard reports no readings yet, the three earnings sensors show unknown. A measured zero still shows as zero.
 
