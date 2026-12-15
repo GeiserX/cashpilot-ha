@@ -23,7 +23,7 @@ CashPilot is now CashPilotClub. Only the name changed: the integration domain st
 - **Earnings overview** -- total, today, and monthly earnings as sensors
 - **Per-service monitoring** -- balance, health score, uptime, CPU, and memory for every deployed service
 - **Service control** -- start, stop, and restart individual services via switches and buttons
-- **Fleet overview** -- online workers and running containers when the server returns a nonempty fleet summary at setup
+- **Fleet overview** -- online workers and running containers when the server reports fleet data as Home Assistant loads the integration
 - **Manual collection** -- trigger an earnings refresh on demand
 - **Refreshes every 5 minutes** -- see [polling interval](https://github.com/GeiserX/cashpilot-ha/blob/main/docs/getting-started.md#polling-interval)
 

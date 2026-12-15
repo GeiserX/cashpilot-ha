@@ -2,7 +2,7 @@
 
 For each example, create a new automation under **Settings > Automations & scenes**. Open the **⋮** menu, choose **Edit in YAML**, and replace the editor contents with one example. Leave the `automation: !include automations.yaml` line in `configuration.yaml` unchanged.
 
-Before saving, replace the placeholder `notify.mobile_app_phone` with your phone's notification action from **Developer tools > Actions**. The `honeygain_*` entities require a deployed Honeygain service. For another service, use its [entity IDs](usage.md#per-service-devices-one-device-per-deployed-service) and update the alert text. Auto-restart also requires an admin key with **Read-only key** unchecked.
+Before saving, replace the placeholder `notify.mobile_app_phone` with your phone's notification action from the **Actions** tab of the developer tools (**Settings > Tools** on Home Assistant 2026.8 and later, **Developer tools** in the sidebar before that). The `honeygain_*` entities require a deployed Honeygain service. For another service, use its [entity IDs](usage.md#per-service-devices-one-device-per-deployed-service) and update the alert text. Auto-restart also requires an admin key with **Read-only key** unchecked.
 
 ## Daily earnings notification
 

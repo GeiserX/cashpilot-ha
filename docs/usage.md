@@ -14,7 +14,7 @@ When the dashboard reports no readings yet, the three earnings sensors show unkn
 
 ## Fleet sensors
 
-Home Assistant adds both sensors if the server returns a nonempty fleet summary during setup. They can appear even if you haven't added any workers. Counts can be zero, and the server may count itself as one online worker.
+Home Assistant adds both sensors if the CashPilotClub server reports fleet data when Home Assistant loads the integration. They can appear even if you haven't added any workers. Counts can be zero, and the server may count itself as one online worker.
 
 | Entity | Type | Description |
 |--------|------|-------------|
