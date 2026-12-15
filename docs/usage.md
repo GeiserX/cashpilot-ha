@@ -14,7 +14,9 @@ When the dashboard reports no readings yet, the three earnings sensors show unkn
 
 ### Put the figures on your dashboard
 
-Home Assistant does not add these sensors to your Overview by itself. To add them all at once, open **Settings > Devices & services > CashPilotClub**, open the **CashPilotClub** device, select **Add to…**, then **Add to a dashboard**. Tiles cut long names short, so an entities card is easier to read.
+Home Assistant does not add these sensors to your Overview by itself. On the Overview, open the **⋮** menu, select **Edit overview**, then select **Add favourite** once for each sensor you want (search for CashPilotClub), and select **Save**. Favourite tiles can cut long names short, for example "CashPilotClub Tot…"; select a tile to see its full name.
+
+If you made a dashboard of your own, you can also open the **CashPilotClub** device under **Settings > Devices & services**, select **Add to…**, then **Add to a dashboard**. On the automatic Overview this path stops with "please take control first", so use favourites there.
 
 ## Fleet sensors
 
