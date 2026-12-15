@@ -46,6 +46,23 @@ STEP_USER_DATA_SCHEMA = vol.Schema(
 )
 
 
+def _missing_credential_errors(
+    api_key: str, username: str, password: str, *, api_key_only: bool = False
+) -> dict[str, str]:
+    """Name the empty credential field before anything is sent to the server."""
+    if api_key:
+        return {}
+    if api_key_only:
+        return {CONF_API_KEY: "missing_api_key"}
+    if username and not password:
+        return {CONF_PASSWORD: "missing_password"}
+    if password and not username:
+        return {CONF_USERNAME: "missing_username"}
+    if not username:
+        return {CONF_API_KEY: "missing_credentials"}
+    return {}
+
+
 class CashPilotConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle a config flow for CashPilot."""
 
@@ -66,9 +83,8 @@ class CashPilotConfigFlow(ConfigFlow, domain=DOMAIN):
             username = (user_input.get(CONF_USERNAME) or "").strip()
             password = user_input.get(CONF_PASSWORD) or ""
 
-            if not api_key and not (username and password):
-                errors["base"] = "invalid_auth"
-            else:
+            errors = _missing_credential_errors(api_key, username, password)
+            if not errors:
                 # Use the URL as unique ID to prevent duplicate entries
                 await self.async_set_unique_id(url)
                 self._abort_if_unique_id_configured()
@@ -151,9 +167,10 @@ class CashPilotConfigFlow(ConfigFlow, domain=DOMAIN):
             username = (user_input.get(CONF_USERNAME) or "").strip()
             password = user_input.get(CONF_PASSWORD) or ""
 
-            if not api_key and not (username and password):
-                errors["base"] = "invalid_auth"
-            else:
+            errors = _missing_credential_errors(
+                api_key, username, password, api_key_only=uses_api_key
+            )
+            if not errors:
                 try:
                     async with aiohttp.ClientSession() as session:
                         if api_key:

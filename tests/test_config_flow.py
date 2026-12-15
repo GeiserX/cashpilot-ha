@@ -698,15 +698,88 @@ async def test_step_reauth_omitted_read_only_defaults_true_and_strips_api_key():
     assert updated[CONF_READ_ONLY] is True
 
 
+def _suggested(result):
+    return {
+        marker.schema: marker.description["suggested_value"]
+        for marker in result["data_schema"].schema
+        if marker.description
+    }
+
+
 @pytest.mark.asyncio
-async def test_step_user_missing_credentials_refuses():
-    """Providing neither API key nor username+password refuses with invalid_auth."""
-    flow = CashPilotConfigFlow()
-    result = await flow.async_step_user(
-        user_input={CONF_URL: "http://cashpilot:8080", CONF_API_KEY: "", CONF_USERNAME: "", CONF_PASSWORD: ""}
-    )
+@pytest.mark.parametrize(
+    ("credentials", "expected"),
+    [
+        ({CONF_API_KEY: "", CONF_USERNAME: "", CONF_PASSWORD: ""}, {CONF_API_KEY: "missing_credentials"}),
+        ({CONF_API_KEY: "  ", CONF_USERNAME: "admin", CONF_PASSWORD: ""}, {CONF_PASSWORD: "missing_password"}),
+        ({CONF_API_KEY: "", CONF_USERNAME: " ", CONF_PASSWORD: "secret"}, {CONF_USERNAME: "missing_username"}),
+        ({}, {CONF_API_KEY: "missing_credentials"}),
+    ],
+    ids=["all_blank", "password_blank", "username_blank", "fields_omitted"],
+)
+async def test_step_user_missing_credentials_names_the_field(credentials, expected):
+    """Blank credentials name the missing field, keep the input and never call the server."""
+    user_input = {CONF_URL: "http://cashpilot:8080", **credentials}
+    with patch(
+        "custom_components.cashpilot.config_flow.aiohttp.ClientSession",
+        side_effect=AssertionError("server must not be called"),
+    ):
+        result = await CashPilotConfigFlow().async_step_user(user_input=user_input)
+
     assert result["type"] == "form"
-    assert result["errors"]["base"] == "invalid_auth"
+    assert result["step_id"] == "user"
+    assert result["errors"] == expected
+    assert _suggested(result) == user_input
+
+
+def _reauth_flow(entry_data):
+    flow = CashPilotConfigFlow()
+    flow.context = {"entry_id": "test_entry"}
+    mock_entry = MagicMock()
+    mock_entry.data = entry_data
+    mock_entry.entry_id = "test_entry"
+    flow.hass = MagicMock()
+    flow.hass.config_entries.async_get_entry.return_value = mock_entry
+    return flow
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("entry_data", "user_input", "expected"),
+    [
+        (
+            {CONF_URL: "http://cashpilot:8080", CONF_USERNAME: "admin", CONF_PASSWORD: "old"},
+            {CONF_API_KEY: "", CONF_USERNAME: "", CONF_PASSWORD: ""},
+            {CONF_API_KEY: "missing_credentials"},
+        ),
+        (
+            {CONF_URL: "http://cashpilot:8080", CONF_USERNAME: "admin", CONF_PASSWORD: "old"},
+            {CONF_API_KEY: "", CONF_USERNAME: "admin", CONF_PASSWORD: ""},
+            {CONF_PASSWORD: "missing_password"},
+        ),
+        (
+            {CONF_URL: "http://cashpilot:8080", CONF_API_KEY: "old-key", CONF_READ_ONLY: True},
+            {CONF_API_KEY: " ", CONF_READ_ONLY: True},
+            {CONF_API_KEY: "missing_api_key"},
+        ),
+    ],
+    ids=["legacy_all_blank", "legacy_password_blank", "api_key_entry_blank_key"],
+)
+async def test_step_reauth_confirm_missing_credentials_names_the_field(entry_data, user_input, expected):
+    """Blank re-authentication credentials name the missing field without calling the server."""
+    flow = _reauth_flow(entry_data)
+    await flow.async_step_reauth(entry_data={})
+    with patch(
+        "custom_components.cashpilot.config_flow.aiohttp.ClientSession",
+        side_effect=AssertionError("server must not be called"),
+    ):
+        result = await flow.async_step_reauth_confirm(user_input=user_input)
+
+    assert result["type"] == "form"
+    assert result["step_id"] == "reauth_confirm"
+    assert result["errors"] == expected
+    assert _suggested(result) == user_input
+    flow.hass.config_entries.async_update_entry.assert_not_called()
 
 
 @pytest.mark.asyncio
@@ -919,6 +992,28 @@ def test_strings_and_translations_define_invalid_api_key():
         data = json.loads((base / rel).read_text(encoding="utf-8"))
         msg = data["config"]["error"]["invalid_api_key"]
         assert "API key" in msg
+
+
+def test_strings_and_translations_define_missing_credential_errors():
+    """The field-level missing-credential errors have the same text in both files."""
+    import json
+    from pathlib import Path
+
+    base = Path(__file__).resolve().parents[1] / "custom_components" / "cashpilot"
+    expected = {
+        "missing_credentials": "API key",
+        "missing_api_key": "API key",
+        "missing_username": "username",
+        "missing_password": "password",
+    }
+    errors = [
+        json.loads((base / rel).read_text(encoding="utf-8"))["config"]["error"]
+        for rel in ("strings.json", "translations/en.json")
+    ]
+    for key, word in expected.items():
+        assert word in errors[0][key]
+        assert errors[0][key] == errors[1][key]
+        assert errors[0][key] != errors[0]["invalid_auth"]
 
 
 @pytest.mark.asyncio
