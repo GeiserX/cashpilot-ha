@@ -19,8 +19,10 @@ CashPilotClub is in the HACS default store, so there is no custom repository to 
 
 ## Manual
 
-1. Copy the `custom_components/cashpilot/` directory into your HA `config/custom_components/` folder
-2. Restart Home Assistant
+1. Run `git clone https://github.com/GeiserX/cashpilot-ha.git`.
+2. In the Home Assistant configuration folder (next to `configuration.yaml`), create `custom_components/` if it doesn't exist.
+3. Copy the entire `cashpilot-ha/custom_components/cashpilot/` folder into `custom_components/` so you have `custom_components/cashpilot/manifest.json`.
+4. Go to **Settings > System**, select the power icon, then **Restart Home Assistant**.
 
 ## Configuration
 
