@@ -15,7 +15,7 @@ A Home Assistant custom integration that monitors your [CashPilotClub](https://g
 CashPilot is now CashPilotClub. Only the name changed: the integration domain stays `cashpilot`, and your entities and automations keep their ids.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/GeiserX/cashpilot-ha/main/docs/images/device-page.png" alt="The CashPilotClub device page in Home Assistant: total, today and month earnings, active services, fleet workers and a Collect earnings button" width="700"/>
+  <img src="https://raw.githubusercontent.com/GeiserX/cashpilot-ha/main/docs/images/device-page.png" alt="The CashPilotClub device page in Home Assistant: total, today and month earnings, active services and fleet workers. The Collect earnings button shows only on entries with write access; read-only entries have no button." width="700"/>
 </p>
 
 ## Features
@@ -23,7 +23,7 @@ CashPilot is now CashPilotClub. Only the name changed: the integration domain st
 - **Earnings overview** -- total, today, and monthly earnings as sensors
 - **Per-service monitoring** -- balance, health score, uptime, CPU, and memory for every deployed service
 - **Service control** -- start, stop, and restart individual services via switches and buttons
-- **Fleet overview** -- online workers and running containers (if fleet mode is configured)
+- **Fleet overview** -- online workers and running containers when the server reports fleet data as Home Assistant loads the integration
 - **Manual collection** -- trigger an earnings refresh on demand
 - **Refreshes every 5 minutes** -- see [polling interval](https://github.com/GeiserX/cashpilot-ha/blob/main/docs/getting-started.md#polling-interval)
 
@@ -34,7 +34,7 @@ CashPilot is now CashPilotClub. Only the name changed: the integration domain st
    [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=GeiserX&repository=cashpilot-ha&category=integration)
 
 2. Go to **Settings > Devices & Services > Add Integration** and pick **CashPilotClub** (**CashPilot** up to version 1.1.3).
-3. Enter the URL of your CashPilotClub server (e.g., `http://cashpilot:8080`) and your CashPilotClub username and password.
+3. Enter your server URL (for example, `http://cashpilot:8080`) and an API key. For sensors only, use `CASHPILOT_READONLY_API_KEY` and leave **Read-only key** checked. For buttons and switches too, use `CASHPILOT_ADMIN_API_KEY`, uncheck **Read-only key**, and verify the **Collect earnings** button appears on the device page (see [Getting started](https://github.com/GeiserX/cashpilot-ha/blob/main/docs/getting-started.md#configuration) if write controls are missing).
 
 Needs Home Assistant 2024.1.0 or later and a [CashPilotClub](https://github.com/GeiserX/CashPilot) server it can reach. Manual install and details are in [Getting started](https://github.com/GeiserX/cashpilot-ha/blob/main/docs/getting-started.md).
 

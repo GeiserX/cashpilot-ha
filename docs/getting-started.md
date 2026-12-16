@@ -19,8 +19,10 @@ CashPilotClub is in the HACS default store, so there is no custom repository to 
 
 ## Manual
 
-1. Copy the `custom_components/cashpilot/` directory into your HA `config/custom_components/` folder
-2. Restart Home Assistant
+1. On any computer with git, run `git clone https://github.com/GeiserX/cashpilot-ha.git`. This gets the newest code; HACS installs the latest release.
+2. In the Home Assistant configuration folder (next to `configuration.yaml`), create `custom_components/` if it doesn't exist.
+3. Copy the entire `cashpilot-ha/custom_components/cashpilot/` folder into `custom_components/` (for example over SSH or Samba) so you have `custom_components/cashpilot/manifest.json`.
+4. Go to **Settings > System**, select the power icon, then **Restart Home Assistant**.
 
 ## Configuration
 
@@ -28,7 +30,7 @@ CashPilotClub is in the HACS default store, so there is no custom repository to 
 2. Search for **CashPilotClub** (**CashPilot** up to version 1.1.3)
 3. Enter the URL of your CashPilotClub server (defaults to the Home Assistant add-on address `http://3d49c7be-cashpilotclub:8080`; users running the dashboard-only add-on should enter `http://3d49c7be-cashpilotclub-dashboard:8080` by hand)
 4. Enter your `CASHPILOT_READONLY_API_KEY` (leave **Read-only key** checked for sensors only), or `CASHPILOT_ADMIN_API_KEY` (uncheck **Read-only key** for buttons and switches)
-   > **Note:** Admin controls (buttons and switches) with an API key require a CashPilotClub server that serves `GET /api/mode` to admin keys (every CashPilotClub 3.x release does). If the server does not, the entry stays read-only. Read-only sensors work either way.
+   > **Note:** Admin controls (buttons and switches) with an API key require a CashPilotClub server that serves `GET /api/mode` to admin keys (every CashPilotClub 3.x release does). After setup, check the **CashPilotClub** device page for the **Collect earnings** button to verify write access. If the mode probe failed transiently during setup, the entry is saved as read-only and reloading it keeps that flag; remove and re-add the integration (or re-authenticate) once the server is healthy to enable buttons and switches. Read-only sensors work either way.
 5. Click **Submit**
 
 ## Polling interval

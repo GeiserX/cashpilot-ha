@@ -9,6 +9,11 @@ import aiohttp
 import voluptuous as vol
 
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
+from homeassistant.helpers.selector import (
+    TextSelector,
+    TextSelectorConfig,
+    TextSelectorType,
+)
 
 from .api import (
     CashPilotAuthError,
@@ -31,12 +36,33 @@ _LOGGER = logging.getLogger(__name__)
 STEP_USER_DATA_SCHEMA = vol.Schema(
     {
         vol.Required(CONF_URL, default=DEFAULT_URL): str,
-        vol.Optional(CONF_API_KEY, default=""): str,
+        vol.Optional(CONF_API_KEY, default=""): TextSelector(
+            TextSelectorConfig(type=TextSelectorType.PASSWORD)
+        ),
         vol.Optional(CONF_READ_ONLY, default=True): bool,
         vol.Optional(CONF_USERNAME, default=""): str,
-        vol.Optional(CONF_PASSWORD, default=""): str,
+        vol.Optional(CONF_PASSWORD, default=""): TextSelector(
+            TextSelectorConfig(type=TextSelectorType.PASSWORD)
+        ),
     }
 )
+
+
+def _missing_credential_errors(
+    api_key: str, username: str, password: str, *, api_key_only: bool = False
+) -> dict[str, str]:
+    """Name the empty credential field before anything is sent to the server."""
+    if api_key:
+        return {}
+    if api_key_only:
+        return {CONF_API_KEY: "missing_api_key"}
+    if username and not password:
+        return {CONF_PASSWORD: "missing_password"}
+    if password and not username:
+        return {CONF_USERNAME: "missing_username"}
+    if not username:
+        return {CONF_API_KEY: "missing_credentials"}
+    return {}
 
 
 class CashPilotConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -59,9 +85,8 @@ class CashPilotConfigFlow(ConfigFlow, domain=DOMAIN):
             username = (user_input.get(CONF_USERNAME) or "").strip()
             password = user_input.get(CONF_PASSWORD) or ""
 
-            if not api_key and not (username and password):
-                errors["base"] = "invalid_auth"
-            else:
+            errors = _missing_credential_errors(api_key, username, password)
+            if not errors:
                 # Use the URL as unique ID to prevent duplicate entries
                 await self.async_set_unique_id(url)
                 self._abort_if_unique_id_configured()
@@ -109,7 +134,9 @@ class CashPilotConfigFlow(ConfigFlow, domain=DOMAIN):
 
         return self.async_show_form(
             step_id="user",
-            data_schema=STEP_USER_DATA_SCHEMA,
+            data_schema=self.add_suggested_values_to_schema(
+                STEP_USER_DATA_SCHEMA, user_input
+            ),
             errors=errors,
         )
 
@@ -142,9 +169,10 @@ class CashPilotConfigFlow(ConfigFlow, domain=DOMAIN):
             username = (user_input.get(CONF_USERNAME) or "").strip()
             password = user_input.get(CONF_PASSWORD) or ""
 
-            if not api_key and not (username and password):
-                errors["base"] = "invalid_auth"
-            else:
+            errors = _missing_credential_errors(
+                api_key, username, password, api_key_only=uses_api_key
+            )
+            if not errors:
                 try:
                     async with aiohttp.ClientSession() as session:
                         if api_key:
@@ -192,7 +220,9 @@ class CashPilotConfigFlow(ConfigFlow, domain=DOMAIN):
         if uses_api_key:
             schema = vol.Schema(
                 {
-                    vol.Required(CONF_API_KEY): str,
+                    vol.Required(CONF_API_KEY): TextSelector(
+                        TextSelectorConfig(type=TextSelectorType.PASSWORD)
+                    ),
                     vol.Optional(
                         CONF_READ_ONLY,
                         default=bool(self._reauth_entry.data.get(CONF_READ_ONLY, True)),
@@ -202,12 +232,19 @@ class CashPilotConfigFlow(ConfigFlow, domain=DOMAIN):
         else:
             schema = vol.Schema(
                 {
-                    vol.Optional(CONF_API_KEY, default=""): str,
+                    vol.Optional(CONF_API_KEY, default=""): TextSelector(
+                        TextSelectorConfig(type=TextSelectorType.PASSWORD)
+                    ),
                     vol.Optional(CONF_READ_ONLY, default=True): bool,
                     vol.Optional(CONF_USERNAME, default=""): str,
-                    vol.Optional(CONF_PASSWORD, default=""): str,
+                    vol.Optional(CONF_PASSWORD, default=""): TextSelector(
+                        TextSelectorConfig(type=TextSelectorType.PASSWORD)
+                    ),
                 }
             )
+
+        if user_input is not None:
+            schema = self.add_suggested_values_to_schema(schema, user_input)
 
         return self.async_show_form(
             step_id="reauth_confirm",

@@ -52,6 +52,7 @@ class CashPilotCollectButton(CashPilotEntity, ButtonEntity):
     ) -> None:
         super().__init__(coordinator, entry_id)
         self._attr_unique_id = f"{entry_id}_collect_earnings"
+        self.entity_id = f"button.{DOMAIN}_collect_earnings"
 
     async def async_press(self) -> None:
         """Trigger earnings collection."""

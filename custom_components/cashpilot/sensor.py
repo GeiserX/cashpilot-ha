@@ -117,6 +117,7 @@ class CashPilotTotalEarningsSensor(CashPilotEntity, SensorEntity):
     ) -> None:
         super().__init__(coordinator, entry_id)
         self._attr_unique_id = f"{entry_id}_total_earnings"
+        self.entity_id = f"sensor.{DOMAIN}_total_earnings"
 
     @property
     def native_value(self) -> float | None:
@@ -138,6 +139,7 @@ class CashPilotTodayEarningsSensor(CashPilotEntity, SensorEntity):
     ) -> None:
         super().__init__(coordinator, entry_id)
         self._attr_unique_id = f"{entry_id}_today_earnings"
+        self.entity_id = f"sensor.{DOMAIN}_today_earnings"
 
     @property
     def native_value(self) -> float | None:
@@ -167,6 +169,7 @@ class CashPilotMonthEarningsSensor(CashPilotEntity, SensorEntity):
     ) -> None:
         super().__init__(coordinator, entry_id)
         self._attr_unique_id = f"{entry_id}_month_earnings"
+        self.entity_id = f"sensor.{DOMAIN}_month_earnings"
 
     @property
     def native_value(self) -> float | None:
@@ -194,6 +197,7 @@ class CashPilotActiveServicesSensor(CashPilotEntity, SensorEntity):
     ) -> None:
         super().__init__(coordinator, entry_id)
         self._attr_unique_id = f"{entry_id}_active_services"
+        self.entity_id = f"sensor.{DOMAIN}_active_services"
 
     @property
     def native_value(self) -> int | None:
@@ -218,6 +222,7 @@ class CashPilotFleetWorkersSensor(CashPilotEntity, SensorEntity):
     ) -> None:
         super().__init__(coordinator, entry_id)
         self._attr_unique_id = f"{entry_id}_fleet_workers_online"
+        self.entity_id = f"sensor.{DOMAIN}_fleet_workers_online"
 
     @property
     def native_value(self) -> int | None:
@@ -249,6 +254,7 @@ class CashPilotFleetContainersSensor(CashPilotEntity, SensorEntity):
     ) -> None:
         super().__init__(coordinator, entry_id)
         self._attr_unique_id = f"{entry_id}_fleet_containers_running"
+        self.entity_id = f"sensor.{DOMAIN}_fleet_containers_running"
 
     @property
     def native_value(self) -> int | None:

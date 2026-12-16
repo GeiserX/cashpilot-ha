@@ -70,10 +70,9 @@ class CashPilotEntity(CoordinatorEntity[CashPilotCoordinator]):
         """Return device info for the main CashPilot device."""
         return DeviceInfo(
             identifiers={(DOMAIN, self._entry_id)},
-            # Kept as "CashPilot" after the CashPilotClub rename on purpose: HA
-            # builds entity ids from the device name (sensor.cashpilot_*), so a
-            # new name would give new installs different ids than the docs.
-            name="CashPilot",
+            # Hub entities suggest cashpilot_* IDs separately so the display
+            # name can change without changing the defaults for new installs.
+            name=MANUFACTURER,
             manufacturer=MANUFACTURER,
             entry_type=None,
         )

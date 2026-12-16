@@ -10,7 +10,7 @@ an explicit _attr_name wins (None means "use the device name alone"),
 otherwise the translated name is formatted with translation_placeholders and,
 on a missing placeholder, returned unformatted. entity_registry.py then joins
 the device name and the entity name with a space for both the friendly name
-and the entity id.
+and the entity id, unless the integration suggests an explicit id.
 """
 
 from __future__ import annotations
@@ -22,13 +22,19 @@ from pathlib import Path
 import pytest
 
 from custom_components.cashpilot.binary_sensor import CashPilotServiceRunningSensor
-from custom_components.cashpilot.button import CashPilotServiceRestartButton
+from custom_components.cashpilot.button import CashPilotCollectButton, CashPilotServiceRestartButton
 from custom_components.cashpilot.sensor import (
+    CashPilotActiveServicesSensor,
+    CashPilotFleetContainersSensor,
+    CashPilotFleetWorkersSensor,
+    CashPilotMonthEarningsSensor,
     CashPilotServiceBalanceSensor,
     CashPilotServiceCpuSensor,
     CashPilotServiceHealthSensor,
     CashPilotServiceMemorySensor,
     CashPilotServiceUptimeSensor,
+    CashPilotTodayEarningsSensor,
+    CashPilotTotalEarningsSensor,
 )
 from custom_components.cashpilot.switch import CashPilotServiceSwitch
 
@@ -67,7 +73,7 @@ def _compose(entity, platform: str, translations: dict) -> tuple[str, str]:
     name = _entity_name(entity, platform, translations)
     full = " ".join(part for part in (device_name, name) if part)
     object_id = re.sub(r"[^a-z0-9]+", "_", full.lower()).strip("_")
-    return full, f"{platform}.{object_id}"
+    return full, getattr(entity, "entity_id", None) or f"{platform}.{object_id}"
 
 
 def _make(cls):
@@ -77,6 +83,29 @@ def _make(cls):
 @pytest.fixture(params=TRANSLATION_FILES, ids=lambda p: p.name)
 def translations(request) -> dict:
     return json.loads(request.param.read_text())
+
+
+@pytest.mark.parametrize(
+    ("cls", "entity_id"),
+    [
+        (CashPilotTotalEarningsSensor, "sensor.cashpilot_total_earnings"),
+        (CashPilotTodayEarningsSensor, "sensor.cashpilot_today_earnings"),
+        (CashPilotMonthEarningsSensor, "sensor.cashpilot_month_earnings"),
+        (CashPilotActiveServicesSensor, "sensor.cashpilot_active_services"),
+        (CashPilotFleetWorkersSensor, "sensor.cashpilot_fleet_workers_online"),
+        (CashPilotFleetContainersSensor, "sensor.cashpilot_fleet_containers_running"),
+        (CashPilotCollectButton, "button.cashpilot_collect_earnings"),
+    ],
+    ids=lambda value: getattr(value, "__name__", value),
+)
+def test_hub_name_and_ids(cls, entity_id, translations):
+    """The current brand must keep registry identities and documented default IDs."""
+    entity = cls(make_mock_coordinator(), ENTRY_ID)
+    platform, suffix = entity_id.split(".cashpilot_")
+    name, default_id = _compose(entity, platform, translations)
+    assert entity._attr_unique_id == f"{ENTRY_ID}_{suffix}"
+    assert default_id == entity_id
+    assert name.startswith("CashPilotClub ")
 
 
 def test_service_sensor_name_and_entity_id(translations):

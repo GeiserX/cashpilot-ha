@@ -8,11 +8,19 @@
 | `sensor.cashpilot_today_earnings` | Sensor | Earnings for today (USD) |
 | `sensor.cashpilot_month_earnings` | Sensor | Earnings for the current month (USD) |
 | `sensor.cashpilot_active_services` | Sensor | Number of active services |
-| `button.cashpilot_collect_earnings` | Button | Trigger manual earnings collection |
+| `button.cashpilot_collect_earnings` | Button | Trigger manual earnings collection. Only on entries with write access: read-only entries have no button. |
 
 When the dashboard reports no readings yet, the three earnings sensors show unknown. A measured zero still shows as zero.
 
-## Fleet sensors (only if fleet mode is configured)
+### Put the figures on your dashboard
+
+On Home Assistant 2025.9 and later (where Overview was renamed to Home Dashboard from 2026.2), Home Assistant does not add these sensors to the Overview by itself. Open the **⋮** menu on the Overview / Home Dashboard, select **Edit overview**, then select **Add favourite** once for each sensor you want (search for CashPilotClub), and select **Save**. Favourite tiles can cut long names short, for example "CashPilotClub Tot…"; select a tile to see its full name.
+
+On Home Assistant 2024.1.0 through 2025.8, or if you made a custom dashboard (or took control of the legacy Overview), open the **CashPilotClub** device under **Settings > Devices & services** and add its entities to your dashboard from there (or add a card in dashboard edit mode). On the automatic Overview / Home Dashboard (2025.9+), **Add to… > Add to a dashboard** stops with "please take control first", so use favourites there instead.
+
+## Fleet sensors
+
+Home Assistant adds both sensors if the CashPilotClub server reports fleet data when Home Assistant loads the integration. They can appear even if you haven't added any workers. Counts can be zero, and the server may count itself as one online worker.
 
 | Entity | Type | Description |
 |--------|------|-------------|
