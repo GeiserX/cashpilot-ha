@@ -36,7 +36,7 @@ CashPilot is now CashPilotClub. Only the name changed: the integration domain st
 2. Go to **Settings > Devices & Services > Add Integration** and pick **CashPilotClub** (**CashPilot** up to version 1.1.3).
 3. Enter your server URL (for example, `http://cashpilot:8080`) and an API key. For sensors only, use `CASHPILOT_READONLY_API_KEY` and leave **Read-only key** checked. For buttons and switches too, use `CASHPILOT_ADMIN_API_KEY`, uncheck **Read-only key**, and verify the **Collect earnings** button appears on the device page (see [Getting started](https://github.com/GeiserX/cashpilot-ha/blob/main/docs/getting-started.md#configuration) if write controls are missing).
 
-Needs Home Assistant 2024.1.0 or later and a [CashPilotClub](https://github.com/GeiserX/CashPilot) server it can reach. Manual install and details are in [Getting started](https://github.com/GeiserX/cashpilot-ha/blob/main/docs/getting-started.md).
+Needs Home Assistant 2024.1.0 or later and a [CashPilotClub](https://github.com/GeiserX/CashPilot) server it can reach. No Docker host for the server? On Home Assistant OS, the [CashPilotClub add-ons](https://github.com/GeiserX/cashpilotclub-ha-addons) run it on the same machine as Home Assistant, and this integration then shows its earnings as sensors. Manual install and details are in [Getting started](https://github.com/GeiserX/cashpilot-ha/blob/main/docs/getting-started.md).
 
 ## Documentation
 
