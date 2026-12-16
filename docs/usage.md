@@ -14,9 +14,9 @@ When the dashboard reports no readings yet, the three earnings sensors show unkn
 
 ### Put the figures on your dashboard
 
-Home Assistant does not add these sensors to your Overview by itself. On the Overview, open the **⋮** menu, select **Edit overview**, then select **Add favourite** once for each sensor you want (search for CashPilotClub), and select **Save**. Favourite tiles can cut long names short, for example "CashPilotClub Tot…"; select a tile to see its full name.
+On Home Assistant 2025.9 and later (where Overview was renamed to Home Dashboard from 2026.2), Home Assistant does not add these sensors to the Overview by itself. Open the **⋮** menu on the Overview / Home Dashboard, select **Edit overview**, then select **Add favourite** once for each sensor you want (search for CashPilotClub), and select **Save**. Favourite tiles can cut long names short, for example "CashPilotClub Tot…"; select a tile to see its full name.
 
-If you made a dashboard of your own, you can also open the **CashPilotClub** device under **Settings > Devices & services**, select **Add to…**, then **Add to a dashboard**. On the automatic Overview this path stops with "please take control first", so use favourites there.
+On Home Assistant 2024.1.0 through 2025.8, or if you made a custom dashboard (or took control of the legacy Overview), open the **CashPilotClub** device under **Settings > Devices & services** and add its entities to your dashboard from there (or add a card in dashboard edit mode). On the automatic Overview / Home Dashboard (2025.9+), **Add to… > Add to a dashboard** stops with "please take control first", so use favourites there instead.
 
 ## Fleet sensors
 

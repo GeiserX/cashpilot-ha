@@ -41,7 +41,9 @@ STEP_USER_DATA_SCHEMA = vol.Schema(
         ),
         vol.Optional(CONF_READ_ONLY, default=True): bool,
         vol.Optional(CONF_USERNAME, default=""): str,
-        vol.Optional(CONF_PASSWORD, default=""): str,
+        vol.Optional(CONF_PASSWORD, default=""): TextSelector(
+            TextSelectorConfig(type=TextSelectorType.PASSWORD)
+        ),
     }
 )
 
@@ -235,7 +237,9 @@ class CashPilotConfigFlow(ConfigFlow, domain=DOMAIN):
                     ),
                     vol.Optional(CONF_READ_ONLY, default=True): bool,
                     vol.Optional(CONF_USERNAME, default=""): str,
-                    vol.Optional(CONF_PASSWORD, default=""): str,
+                    vol.Optional(CONF_PASSWORD, default=""): TextSelector(
+                        TextSelectorConfig(type=TextSelectorType.PASSWORD)
+                    ),
                 }
             )
 

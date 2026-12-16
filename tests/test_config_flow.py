@@ -117,10 +117,10 @@ async def test_step_user_keeps_input_on_error(error, expected):
 
 @pytest.mark.asyncio
 async def test_step_user_masks_api_key():
-    """The API key uses a password input even on the initial form."""
+    """The API key and legacy password both use password inputs on the initial form."""
     result = await CashPilotConfigFlow().async_step_user()
-    selector = result["data_schema"].schema[CONF_API_KEY]
-    assert selector.config["type"] == "password"
+    assert result["data_schema"].schema[CONF_API_KEY].config["type"] == "password"
+    assert result["data_schema"].schema[CONF_PASSWORD].config["type"] == "password"
 
 
 @pytest.mark.asyncio
@@ -1038,3 +1038,5 @@ async def test_step_reauth_confirm_masks_api_key(entry_data):
     result = await flow.async_step_reauth(entry_data={})
     selector = result["data_schema"].schema[CONF_API_KEY]
     assert selector.config["type"] == "password"
+    if CONF_PASSWORD in result["data_schema"].schema:
+        assert result["data_schema"].schema[CONF_PASSWORD].config["type"] == "password"
